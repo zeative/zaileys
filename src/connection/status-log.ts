@@ -1,3 +1,4 @@
+import type { DisconnectDetail } from './disconnect-detail.js'
 import type { DisconnectReasonDomain } from './disconnect-reason.js'
 
 export type StatusEvent =
@@ -11,10 +12,23 @@ export type StatusEvent =
       delayMs: number
       reason: DisconnectReasonDomain
       invalidCredsSuspected: boolean
+      detail?: DisconnectDetail
+      networkDown?: boolean
     }
-  | { kind: 'disconnect'; reason: DisconnectReasonDomain; willReconnect: boolean }
+  | { kind: 'disconnect'; reason: DisconnectReasonDomain; willReconnect: boolean; detail?: DisconnectDetail }
+  | { kind: 'stalled'; attempts: number; sinceMs: number; nextDelayMs: number; lastError: DisconnectDetail }
+  | { kind: 'logout-suspected'; attempts: number }
 
 const PREFIX = '[zaileys]'
+
+/** `unknown, 405 Connection Failure` style suffix; empty when baileys gave nothing beyond the reason. */
+const describeDetail = (detail: DisconnectDetail | undefined): string => {
+  if (!detail) return ''
+  const parts = [detail.statusCode, detail.errorCode, detail.message].filter((p) => p !== undefined)
+  return parts.length > 0 ? `, ${parts.join(' ')}` : ''
+}
+
+const minutes = (ms: number): string => `${Math.round(ms / 60000)}m`
 
 const INVALID_CREDS_HINT =
   'The saved session looks invalid or corrupted (connection keeps closing before it authenticates). ' +
@@ -32,13 +46,24 @@ export function formatConnectionStatus(event: StatusEvent): string | null {
       return `${PREFIX} Connected as ${event.id}.`
     case 'reconnecting': {
       const seconds = (event.delayMs / 1000).toFixed(1)
-      const base = `${PREFIX} Connection lost (${event.reason}). Reconnecting in ${seconds}s (attempt ${event.attempt})...`
+      const cause = event.networkDown ? 'Network unavailable' : 'Connection lost'
+      const base = `${PREFIX} ${cause} (${event.reason}${describeDetail(event.detail)}). Reconnecting in ${seconds}s (attempt ${event.attempt})...`
       return event.invalidCredsSuspected ? `${base}\n${PREFIX} ${INVALID_CREDS_HINT}` : base
     }
     case 'disconnect':
       return event.willReconnect
         ? null
-        : `${PREFIX} Disconnected (${event.reason}).`
+        : `${PREFIX} Disconnected (${event.reason}${describeDetail(event.detail)}).`
+    case 'stalled':
+      return (
+        `${PREFIX} Reconnect stalled: ${event.attempts} attempts failed over ${minutes(event.sinceMs)} ` +
+        `(last: ${event.lastError.category}${describeDetail(event.lastError)}). Slowing down; next try in ${minutes(event.nextDelayMs)}.`
+      )
+    case 'logout-suspected':
+      return (
+        `${PREFIX} Logged out after ${event.attempts} failed reconnects. Credentials were kept and backed up; ` +
+        'reconnecting stopped. Call connect() to try them once more — a real logout is cleared then.'
+      )
     default:
       return null
   }

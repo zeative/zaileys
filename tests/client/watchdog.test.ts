@@ -144,7 +144,14 @@ describe('Client watchdog — deaf session', () => {
       expect.objectContaining({ sessionId: 'default' }),
       'watchdog: no inbound traffic for 15 min and the probe failed; reconnecting',
     )
-    expect(disconnects).toEqual([{ sessionId: 'default', reason: 'connection-lost', willReconnect: true }])
+    expect(disconnects).toEqual([
+      {
+        sessionId: 'default',
+        reason: 'connection-lost',
+        willReconnect: true,
+        detail: expect.objectContaining({ errorName: 'ZaileysConnectionError' }),
+      },
+    ])
     expect(reconnecting).toHaveBeenCalledWith(expect.objectContaining({ reason: 'connection-lost', attempt: 1 }))
     expect(first.ws.listenerCount('frame')).toBe(0)
 

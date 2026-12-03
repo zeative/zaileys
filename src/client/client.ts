@@ -105,7 +105,13 @@ import { ZaileysConnectionError } from '../connection/errors.js'
 import { ZaileysStoreError } from '../types/store-error.js'
 import { createPairingFlow } from '../connection/pairing-flow.js'
 import { printQrToTerminal } from '../connection/qr-terminal.js'
-import { createReconnectStrategy, type ReconnectStrategy } from '../connection/reconnect.js'
+import { createReconnectStrategy, type ReconnectDecision, type ReconnectStrategy } from '../connection/reconnect.js'
+import {
+  extractDisconnectDetail,
+  isLocalNetworkCode,
+  type DisconnectDetail,
+} from '../connection/disconnect-detail.js'
+import { probeNetwork } from '../connection/network-probe.js'
 import { createSocketCaches } from '../connection/socket-caches.js'
 import {
   attachConnectionWatchdog,
@@ -313,6 +319,12 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
   private openedThisRun = false
   private credsHintShown = false
   private postOpenLogoutRetries = 0
+  /** When the current run of failed connections began; cleared by a successful open. */
+  private outageStartedAt: number | undefined
+  private stallReported = false
+  /** A stalled-outage logout already kept the creds once; the next logout without an open clears them. */
+  private stalledLogoutDeferred = false
+  private readonly keepCredsOnStalledLogout: boolean
   private disconnectEmittedFor = 0
   private connectAttemptSeq = 0
   private readonly socketCaches = createSocketCaches()
@@ -374,6 +386,7 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
     this.reconnectStrategy = createReconnectStrategy(this.reconnectOptions)
     this.authGuard = createAuthGuard(options.authGuard)
     this.clearAuthReasons = options.session?.clearAuthOn ?? DEFAULT_CLEAR_AUTH_REASONS
+    this.keepCredsOnStalledLogout = options.session?.keepCredsOnStalledLogout ?? true
     this.watchdogOptions = resolveWatchdogOptions(options.watchdog)
     this.operationGuard = createOperationGuard(options.operationGuard)
     this.presenceThrottle = options.presence
@@ -1548,6 +1561,9 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
     this.authExhausted = false
     this.authGuard.reset()
     this.reconnectStrategy.reset()
+    this.outageStartedAt = undefined
+    this.stallReported = false
+    this.stalledLogoutDeferred = false
     /** Group events sent while offline never arrive, so nothing cached before this open can be trusted. */
     this._group?.invalidateMetadata()
     const me = this.resolveMe()
@@ -1778,8 +1794,9 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
     this.inboundHandle?.detach()
     this.inboundHandle = undefined
     this.detachCommands()
-    const code = extractStatusCode(lastDisconnect?.error)
-    const reason = mapDisconnectReason(code)
+    const detail = extractDisconnectDetail(lastDisconnect?.error)
+    const reason = mapDisconnectReason(detail.statusCode)
+    this.outageStartedAt ??= Date.now()
     let willReconnect = false
     /** Post-open logged-out is likely spurious; reconnect to confirm — a real logout won't re-open and clears then. */
     const spuriousLogout =
@@ -1794,7 +1811,35 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
         'logged-out right after connect; treating as spurious and reconnecting instead of clearing session',
       )
     }
-    if (shouldClearAuth(reason, this.clearAuthReasons) && !spuriousLogout) {
+    /**
+     * A logout that ends a long run of failed logins is usually WhatsApp reacting to the retries,
+     * not the user unlinking. Keep the creds once; never reconnect on our own, so revoked creds
+     * cannot loop. The next connect() that gets logged-out again without opening clears them.
+     */
+    const stalledLogout =
+      reason === 'logged-out' &&
+      !spuriousLogout &&
+      !this.openedThisRun &&
+      this.keepCredsOnStalledLogout &&
+      !this.stalledLogoutDeferred &&
+      this.reconnectStrategy.attempts >= this.reconnectStrategy.stallThreshold
+    if (stalledLogout) {
+      this.stalledLogoutDeferred = true
+      const attempts = this.reconnectStrategy.attempts
+      await this.quarantineCreds()
+      this.logger.warn(
+        { sessionId: this.sessionId, attempts, detail },
+        'logged-out after a stalled reconnect run; keeping credentials and stopping instead of erasing them',
+      )
+      this.logStatus({ kind: 'logout-suspected', attempts })
+      this.emit('logout-suspected', {
+        sessionId: this.sessionId,
+        attempts,
+        sinceMs: Date.now() - this.outageStartedAt,
+        detail,
+      })
+    }
+    if (shouldClearAuth(reason, this.clearAuthReasons) && !spuriousLogout && !stalledLogout) {
       await this.quarantineCreds()
       try {
         await this.auth.signal.clear()
@@ -1822,44 +1867,95 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
         if (this.machine.canTransition('reconnecting')) {
           this.machine.transition('reconnecting')
         }
-        const invalidCredsSuspected =
-          this.credsLoadedAtConnect &&
-          !this.openedThisRun &&
-          decision.attempt >= 2 &&
-          !this.credsHintShown
-        if (invalidCredsSuspected) this.credsHintShown = true
-        this.logStatus({
-          kind: 'reconnecting',
-          attempt: decision.attempt,
-          delayMs: decision.delayMs,
-          reason,
-          invalidCredsSuspected,
-        })
-        this.emit('reconnecting', {
-          sessionId: this.sessionId,
-          attempt: decision.attempt,
-          delayMs: decision.delayMs,
-          reason,
-        })
-        this.reconnectTimer = setTimeout(() => {
-          this.reconnectTimer = undefined
-          this.connect().catch((err) => {
-            this.logger.warn(err, 'reconnect attempt failed')
-          })
-        }, decision.delayMs)
+        this.armReconnect(decision, reason, detail, false)
       }
     }
     this.disconnectEmittedFor = this.connectAttemptSeq
-    this.logStatus({ kind: 'disconnect', reason, willReconnect })
-    this.emit('disconnect', { sessionId: this.sessionId, reason, willReconnect })
-    if (!willReconnect) {
-      this._socket = undefined
-      void this.releaseRuntime()
-      if (this.machine.canTransition('disconnected')) {
-        this.machine.transition('disconnected')
+    this.logStatus({ kind: 'disconnect', reason, willReconnect, detail })
+    this.emit('disconnect', { sessionId: this.sessionId, reason, willReconnect, detail })
+    if (!willReconnect) this.settleDisconnected(reason)
+  }
+
+  /** Announces and schedules one reconnect attempt, reporting the stall once when the slow tiers begin. */
+  private armReconnect(
+    decision: ReconnectDecision,
+    reason: DisconnectReasonDomain,
+    detail: DisconnectDetail,
+    networkDown: boolean,
+  ): void {
+    const invalidCredsSuspected =
+      !networkDown &&
+      this.credsLoadedAtConnect &&
+      !this.openedThisRun &&
+      decision.attempt >= 2 &&
+      !this.credsHintShown
+    if (invalidCredsSuspected) this.credsHintShown = true
+    this.logStatus({
+      kind: 'reconnecting',
+      attempt: decision.attempt,
+      delayMs: decision.delayMs,
+      reason,
+      invalidCredsSuspected,
+      detail,
+      networkDown,
+    })
+    this.emit('reconnecting', {
+      sessionId: this.sessionId,
+      attempt: decision.attempt,
+      delayMs: decision.delayMs,
+      reason,
+      detail,
+      ...(networkDown ? { networkDown } : {}),
+    })
+    if ((decision.tier ?? 0) >= 1 && !this.stallReported) {
+      this.stallReported = true
+      const stall = {
+        attempts: decision.attempt - 1,
+        sinceMs: Date.now() - (this.outageStartedAt ?? Date.now()),
+        nextDelayMs: decision.delayMs,
+        lastError: detail,
       }
-      this.rejectPendingConnect(new ZaileysConnectionError('CONNECTION_CLOSED', `connection closed (${reason})`))
+      this.logger.warn({ sessionId: this.sessionId, ...stall }, 'reconnect stalled; switching to slow retry tiers')
+      this.logStatus({ kind: 'stalled', ...stall })
+      this.emit('reconnect-stalled', { sessionId: this.sessionId, ...stall })
     }
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined
+      void this.runReconnect(reason, detail)
+    }, decision.delayMs)
+  }
+
+  /** Local network faults are re-checked with a DNS lookup first, so a dead uplink never reaches WhatsApp. */
+  private async runReconnect(reason: DisconnectReasonDomain, detail: DisconnectDetail): Promise<void> {
+    const checkNetwork = this.reconnectOptions.networkCheck ?? true
+    if (checkNetwork && isLocalNetworkCode(detail.errorCode)) {
+      const failure = await probeNetwork()
+      /** disconnect() or a new connect() during the lookup owns the client now. */
+      if (this.machine.state !== 'reconnecting' || this.reconnectTimer) return
+      if (failure) {
+        const decision = this.reconnectStrategy.next(reason)
+        if (decision) {
+          this.armReconnect(decision, reason, failure, true)
+          return
+        }
+        this.logStatus({ kind: 'disconnect', reason, willReconnect: false, detail: failure })
+        this.emit('disconnect', { sessionId: this.sessionId, reason, willReconnect: false, detail: failure })
+        this.settleDisconnected(reason)
+        return
+      }
+    }
+    this.connect().catch((err) => {
+      this.logger.warn(err, 'reconnect attempt failed')
+    })
+  }
+
+  private settleDisconnected(reason: DisconnectReasonDomain): void {
+    this._socket = undefined
+    void this.releaseRuntime()
+    if (this.machine.canTransition('disconnected')) {
+      this.machine.transition('disconnected')
+    }
+    this.rejectPendingConnect(new ZaileysConnectionError('CONNECTION_CLOSED', `connection closed (${reason})`))
   }
 
   /**
@@ -1903,10 +1999,3 @@ function normalizePrefixes(prefix: string | string[] | undefined): string[] {
   return list.filter((p) => p.length > 0)
 }
 
-function extractStatusCode(error: unknown): number | undefined {
-  if (!error || typeof error !== 'object') return undefined
-  const output = (error as { output?: { statusCode?: unknown } }).output
-  if (!output) return undefined
-  const code = output.statusCode
-  return typeof code === 'number' ? code : undefined
-}

@@ -366,3 +366,56 @@ describe('createReconnectStrategy — option validation', () => {
     expect(s.next('connection-lost')).toEqual({ attempt: 1, delayMs: 0 })
   })
 })
+
+describe('createReconnectStrategy — stalled tiers', () => {
+  const opts = { initialDelayMs: 1000, maxDelayMs: 60_000, jitterFactor: 0 }
+
+  it('switches to 5, 15 and 30 minute retries after 10 straight failures by default', () => {
+    const s = createReconnectStrategy(opts)
+    for (let i = 1; i <= 10; i++) expect(s.next('unknown')?.tier).toBeUndefined()
+    expect(s.next('unknown')).toEqual({ attempt: 11, delayMs: 300_000, tier: 1 })
+    expect(s.next('unknown')).toEqual({ attempt: 12, delayMs: 900_000, tier: 2 })
+    expect(s.next('unknown')).toEqual({ attempt: 13, delayMs: 1_800_000, tier: 3 })
+    expect(s.next('unknown')).toEqual({ attempt: 14, delayMs: 1_800_000, tier: 4 })
+  })
+
+  it('a 12-hour outage now costs a few dozen logins instead of hundreds', () => {
+    const s = createReconnectStrategy(opts)
+    let elapsed = 0
+    let tries = 0
+    while (elapsed < 12 * 3_600_000) {
+      elapsed += s.next('unknown')!.delayMs
+      tries += 1
+    }
+    expect(tries).toBeLessThan(40)
+  })
+
+  it('applies jitter to the slow tiers', () => {
+    const s = createReconnectStrategy({ ...opts, jitterFactor: 0.2, stallThreshold: 1 }, { random: () => 1 })
+    s.next('unknown')
+    expect(s.next('unknown')?.delayMs).toBe(360_000)
+  })
+
+  it('keeps the rate-limit floor on the slow tiers', () => {
+    const s = createReconnectStrategy({ ...opts, stallThreshold: 1, stalledDelaysMs: [1000], rateLimitedDelayMs: 90_000 })
+    s.next('rate-limited')
+    expect(s.next('rate-limited')).toEqual({ attempt: 2, delayMs: 90_000, tier: 1 })
+  })
+
+  it('honours custom tiers, Infinity disables them, and reset() starts over', () => {
+    const s = createReconnectStrategy({ ...opts, stallThreshold: 2, stalledDelaysMs: [5000] })
+    s.next('unknown')
+    s.next('unknown')
+    expect(s.next('unknown')).toEqual({ attempt: 3, delayMs: 5000, tier: 1 })
+    s.reset()
+    expect(s.next('unknown')?.tier).toBeUndefined()
+    const off = createReconnectStrategy({ ...opts, stallThreshold: Infinity })
+    for (let i = 0; i < 50; i++) expect(off.next('unknown')?.delayMs).toBeLessThanOrEqual(60_000)
+  })
+
+  it('rejects invalid tier options', () => {
+    expect(() => createReconnectStrategy({ stallThreshold: 0 })).toThrow(ZaileysConnectionError)
+    expect(() => createReconnectStrategy({ stalledDelaysMs: [] })).toThrow(ZaileysConnectionError)
+    expect(() => createReconnectStrategy({ stalledDelaysMs: [-1] })).toThrow(ZaileysConnectionError)
+  })
+})

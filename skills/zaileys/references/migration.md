@@ -138,6 +138,12 @@ premium users become your own lists checked in the handler or in `client.use()` 
 
 Only entries that break code or change behaviour. Additive features are omitted.
 
+**4.22.0:** after 10 failed reconnects in a row the client retries every 5, 15, then 30 min (was every 60 s) and
+emits `reconnect-stalled` once; a `logged-out` ending such an outage keeps the credentials, emits `logout-suspected`
+and stops instead of erasing the login. Detect: `grep -rn "reconnect:\|'logged-out'" src`. Fix: pass
+`reconnect: { stallThreshold: Infinity }` for the old pace, or `session: { keepCredsOnStalledLogout: false }` to
+erase at once; listen to both events for alerts.
+
 **4.20.0:** command flood protection is on by default: one sender may run 20 commands per 60 s across every chat;
 the rest emit `command-blocked` with the new reason `flood` instead of running. Detect: `grep -rn "command-blocked\|
 new Client(" src`. Fix: pass `commandFlood: { maxCommands, windowMs }` for bots one account drives hard, or

@@ -7,6 +7,18 @@ keywords: ["changelog", "release notes", "what's new", "versions", "breaking cha
 
 Every v4 release listed in the project's changelog, newest first. Releases without an entry aren't shown. Upgrading from v3? Start with [Migrating from v3](/releases/migration).
 
+<Update label="v4.22.0">
+  **Check before upgrading**
+
+  - After 10 failed reconnects in a row, the client retries every 5, then 15, then 30 minutes instead of every 60 seconds, and emits `reconnect-stalled` once. A long outage no longer ends in hundreds of logins that make WhatsApp revoke the session. Pass `reconnect: { stallThreshold: Infinity }` for the old pace. [Tune reconnects](/concepts/configuration#tune-reconnects)
+  - A `logged-out` that ends such an outage keeps the credentials, emits `logout-suspected` and stops, so a restart can try the saved login once more. A second logout erases them as before. Opt out with `session: { keepCredsOnStalledLogout: false }`.
+
+  **Added**
+
+  - `disconnect` and `reconnecting` carry `detail`: the raw status code, socket error code (such as `ENOTFOUND`) and a category (`network`, `server`, `session`, `unknown`), so an `unknown` reason is no longer a dead end. Messages are cut to 200 characters with numbers and JIDs masked.
+  - Before logging in again after a DNS or unreachable-network error, the client checks DNS and waits while the host is offline. `reconnecting` reports `networkDown: true`. Turn it off with `reconnect: { networkCheck: false }`.
+</Update>
+
 <Update label="v4.21.0">
   **Added**
 

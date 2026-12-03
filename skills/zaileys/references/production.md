@@ -210,7 +210,7 @@ Keep the platform's grace period (`stop_grace_period`, `TimeoutStopSec`, `kill_t
 
 For a health endpoint, report `client.state` (`connected`, or `reconnecting` as degraded). Use it for readiness
 and alerts, not a liveness probe that restarts: `reconnecting` spans backoff (up to 60 s, 5 min when
-`rate-limited`) and `qr-pending` needs a human, so restarts only multiply login attempts. An HTTP server also
+`rate-limited`, 5 to 30 min after `reconnect-stalled`) and `qr-pending` needs a human, so restarts only multiply login attempts. An HTTP server also
 keeps the process alive after the client stops — exit explicitly as in the restart-policy section.
 
 ## Sessions that stop receiving (experimental watchdog)

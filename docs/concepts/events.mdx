@@ -132,7 +132,9 @@ See [Buttons & lists](/messaging/interactive) for sending them.
 | `pairing-code` | A <Term id="pairing-code" /> is ready to type in. | No |
 | `connect` | The client is connected. | Yes |
 | `reconnecting` | The connection dropped and a retry is scheduled. | No |
-| `disconnect` | The connection closed. `willReconnect` says whether the client retries. | Yes |
+| `disconnect` | The connection closed. `willReconnect` says whether the client retries, and `detail` carries the raw status, error code and category behind `reason`. | Yes |
+| `reconnect-stalled` | Retries kept failing (10 by default), so the client switched to slow retries every 5, 15, then 30 minutes. Fires once per outage — alert on it. | No |
+| `logout-suspected` | WhatsApp answered `logged-out` at the end of a long outage. Credentials are kept and the client stops; a later logout clears them as usual. | No |
 | `auth-exhausted` | Too many QR or pairing codes went unused, so the client stopped. | No |
 | `error` | The automatic connect at startup failed. | Yes |
 

@@ -33,7 +33,7 @@
 | Presence and account | `presence` | `{ jid, participant?, status }` — only for chats subscribed with `client.socket?.presenceSubscribe(jid)` | Yes | No |
 | | `history-sync`, `newsletter`, `limited` | Sync progress, channel activity, account restrictions | Yes | No |
 | Connection | `connect`, `disconnect`, `error` | `{ me }`, `{ reason, willReconnect }`, `{ error }` | Yes | Yes |
-| | `qr`, `pairing-code`, `reconnecting`, `auth-exhausted` | Login and retry state | Yes | No |
+| | `qr`, `pairing-code`, `reconnecting`, `reconnect-stalled`, `logout-suspected`, `auth-exhausted` | Login and retry state | Yes | No |
 | Commands | `command-blocked`, `command-error`, `command-not-found` | Command framework only; listening to `command-error` stops zaileys logging it | Yes | No |
 | Delivery | `message-status` | `{ id, status, recipientId, timestamp }`; `conversationId` and `error` only on the Cloud API | Yes | Yes |
 | Cloud only | `template-status`, `flow-response`, `order` | Arrive through `client.webhook()` | No | Yes |

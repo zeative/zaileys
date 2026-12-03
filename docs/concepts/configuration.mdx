@@ -300,6 +300,18 @@ client.on('disconnect', ({ reason, willReconnect }) => {
 <ParamField body="reconnect.rateLimitedDelayMs" type="number" default="300000">
   The wait used instead when WhatsApp rate-limits the account (`rate-limited`).
 </ParamField>
+<ParamField body="reconnect.stallThreshold" type="number" default="10">
+  Failed retries in a row before the client slows down to `stalledDelaysMs` and emits `reconnect-stalled`. `Infinity` keeps the plain backoff forever.
+</ParamField>
+<ParamField body="reconnect.stalledDelaysMs" type="number[]" default="[300000, 900000, 1800000]">
+  The slow retry waits after the threshold, used in order; the last one repeats.
+</ParamField>
+<ParamField body="reconnect.networkCheck" type="boolean" default="true">
+  When a drop looks like the host's own network (DNS failure, unreachable network), check DNS before logging in again and skip the login while it is down. `reconnecting` then has `networkDown: true`.
+</ParamField>
+<ParamField body="session.keepCredsOnStalledLogout" type="boolean" default="true">
+  When `logged-out` ends a stalled outage, keep the credentials, emit `logout-suspected` and stop, instead of erasing the login. `false` erases it like any other logout.
+</ParamField>
 
 Disconnects that need a new login, such as `logged-out`, are never retried, whatever you set here. Keep `initialDelayMs` at a few seconds: reconnecting instantly, over and over, looks like abuse to WhatsApp. How reconnecting fits the lifecycle is in [Client & lifecycle](/concepts/client#stay-connected).
 

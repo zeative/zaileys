@@ -1,0 +1,26 @@
+import { lookup } from 'node:dns/promises'
+import { extractDisconnectDetail, type DisconnectDetail } from './disconnect-detail.js'
+
+/** Host baileys opens its WebSocket to. */
+export const WHATSAPP_HOST = 'web.whatsapp.com'
+
+const PROBE_TIMEOUT_MS = 5000
+
+/**
+ * Resolves the WhatsApp host without touching WhatsApp itself. Returns `null` when the network
+ * looks usable, or the failure detail so the caller can skip opening a socket that would fail.
+ */
+export async function probeNetwork(host: string = WHATSAPP_HOST, timeoutMs: number = PROBE_TIMEOUT_MS): Promise<DisconnectDetail | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('dns lookup timed out'), { code: 'EAI_AGAIN' })), timeoutMs)
+  })
+  try {
+    await Promise.race([lookup(host), timeout])
+    return null
+  } catch (err) {
+    return extractDisconnectDetail(err)
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}

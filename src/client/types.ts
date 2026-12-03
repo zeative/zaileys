@@ -5,6 +5,7 @@ import type { AutoRejectCallOptions } from '../automation/auto-reject-call.js'
 import type { OperationGuardOptions } from '../automation/operation-guard.js'
 import type { PresenceThrottleOptions } from '../automation/presence.js'
 import type { AuthGuardOptions } from '../connection/auth-guard.js'
+import type { DisconnectDetail } from '../connection/disconnect-detail.js'
 import type { DisconnectReasonDomain } from '../connection/disconnect-reason.js'
 import type { WatchdogOptions } from '../connection/watchdog.js'
 import type { CommandBlockedReason, CommandContext, CommandFloodOptions } from '../command/types.js'
@@ -57,6 +58,22 @@ export interface ReconnectOptions {
   jitterFactor?: number
   /** Fixed backoff applied when the disconnect reason is `rate-limited` (429). Default `300000`. */
   rateLimitedDelayMs?: number
+  /**
+   * Consecutive failed attempts (no successful open in between) after which the outage counts as
+   * stalled: `reconnect-stalled` fires once and delays switch to `stalledDelaysMs`. Default `10`;
+   * `Infinity` keeps the old flat `maxDelayMs` backoff forever.
+   */
+  stallThreshold?: number
+  /**
+   * Delays used after `stallThreshold`, one per further attempt; the last one repeats. Not capped by
+   * `maxDelayMs`. Jitter applies. Default `[300000, 900000, 1800000]` (5, 15, then every 30 minutes).
+   */
+  stalledDelaysMs?: readonly number[]
+  /**
+   * When the last close was a local network failure (DNS, unreachable, refused), resolve the
+   * WhatsApp host before opening a socket and skip the attempt while it fails. Default `true`.
+   */
+  networkCheck?: boolean
 }
 
 export interface SessionSafetyOptions {
@@ -65,6 +82,11 @@ export interface SessionSafetyOptions {
    * see {@link DEFAULT_CLEAR_AUTH_REASONS}. Pass the wider set to restore pre-4.15 behaviour.
    */
   clearAuthOn?: readonly DisconnectReasonDomain[]
+  /**
+   * Keep credentials when `logged-out` ends a stalled outage (see the `logout-suspected` event).
+   * Default `true`; `false` erases them like any other logout.
+   */
+  keepCredsOnStalledLogout?: boolean
 }
 
 export interface MediaOptions {
@@ -137,10 +159,38 @@ export interface ClientOptions {
 
 export type ConnectionEventMap = {
   connect: { sessionId: string; me: { id: string; lid?: string; name?: string } }
-  disconnect: { sessionId: string; reason: DisconnectReasonDomain; willReconnect: boolean }
+  /** `detail` carries the raw status code and error behind `reason` (masked, no numbers or JIDs). */
+  disconnect: { sessionId: string; reason: DisconnectReasonDomain; willReconnect: boolean; detail?: DisconnectDetail }
   qr: { sessionId: string; qrString: string; expiresAt: number }
   'pairing-code': { sessionId: string; code: string; expiresAt: number }
-  reconnecting: { sessionId: string; attempt: number; delayMs: number; reason: DisconnectReasonDomain }
+  reconnecting: {
+    sessionId: string
+    attempt: number
+    delayMs: number
+    reason: DisconnectReasonDomain
+    detail?: DisconnectDetail
+    /** `true` when this attempt was skipped because the host network check failed; no socket was opened. */
+    networkDown?: boolean
+  }
+  /**
+   * `reconnect.stallThreshold` consecutive attempts failed without opening. Fires once per outage;
+   * from here delays follow `reconnect.stalledDelaysMs`. Alert a human: the link may need attention.
+   */
+  'reconnect-stalled': {
+    sessionId: string
+    attempts: number
+    /** Milliseconds since the first failure of this outage. */
+    sinceMs: number
+    nextDelayMs: number
+    lastError: DisconnectDetail
+  }
+  /**
+   * `logged-out` arrived at the end of a stalled outage, with no successful open since. That is more
+   * often WhatsApp reacting to the retry storm than a user unlinking, so the credentials are kept
+   * (backed up and left in place), reconnecting stops, and the next `connect()` tries them once more.
+   * A real logout answers that attempt with `logged-out` again and is cleared as usual.
+   */
+  'logout-suspected': { sessionId: string; attempts: number; sinceMs: number; detail: DisconnectDetail }
   'auth-exhausted': { sessionId: string; kind: ConnectionAuthType; attempts: number; max: number }
   error: { sessionId: string; error: Error }
   /** A command matched but a guard stopped it. zaileys sends nothing but `commandFlood.notice` — reply here. */

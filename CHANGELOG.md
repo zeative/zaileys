@@ -1,5 +1,15 @@
 # zaileys
 
+## 4.22.0
+
+### Minor Changes
+
+- 9bc6a08: long reconnect outages escalate instead of hammering WhatsApp. After 10 failed retries in a row the client retries every 5, 15, then 30 min (was every 60 s) and emits `reconnect-stalled` once; set `reconnect.stallThreshold: Infinity` for the old pace. `disconnect`/`reconnecting` carry `detail` (raw status, error code such as `ENOTFOUND`, category) so `unknown` is no longer a dead end. Host-side network errors trigger a DNS check before the next login (`reconnecting.networkDown`, option `reconnect.networkCheck`).
+
+### Behaviour change (can affect a working bot)
+
+- A `logged-out` that ends a stalled outage keeps the credentials, emits `logout-suspected` and stops instead of erasing the login; a second logout erases as before. Opt out with `session.keepCredsOnStalledLogout: false`.
+
 ## 4.21.0
 
 ### Minor Changes

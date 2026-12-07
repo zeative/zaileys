@@ -56,6 +56,8 @@
 
 ## What's new
 
+**v4.23** — Baileys `7.1.1` stable: fewer needless disconnects (one bad stanza no longer closes the socket, the 405 reconnect loop is fixed), channel images and voice notes no longer arrive gray, and the 7.0.2 security fixes. Custom message stores must keep `key.fromMe`; see [check before upgrading](https://zaileys.kejaa.id/releases/changelog).
+
 **v4.20** — conversations and per-user state, built in:
 
 - 💬 **`ctx.ask()`** — ask a question and `await` the same person's answer; a sign-up form is a few lines. [Guide](https://zaileys.kejaa.id/bots/commands#ask-a-question-and-wait-for-the-answer)

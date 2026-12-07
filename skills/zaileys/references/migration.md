@@ -27,7 +27,7 @@ The only file in this skill that names versions. Everything else describes the c
 ## v3 to v4
 
 v4.0.0 is a rewrite with no compatibility layer. It moved to Baileys `7.0.0-rc13` (fixing CVE-2026-48063,
-message spoofing via `protocolMessage.type`); current v4 uses `7.0.0-rc14`. Node.js 20 or newer.
+message spoofing via `protocolMessage.type`); current v4 uses `7.1.1`. Node.js 20 or newer.
 v3 session data does not work: the first v4 run shows a new QR or pairing code. Remove the old entry under
 Linked devices on the phone. The repo's `MIGRATION.md` is outdated (it shows fields such as `msg.content` and
 `msg.jid` that don't exist); follow https://zaileys.kejaa.id/releases/migration instead.

@@ -7,6 +7,18 @@ keywords: ["changelog", "release notes", "what's new", "versions", "breaking cha
 
 Every v4 release listed in the project's changelog, newest first. Releases without an entry aren't shown. Upgrading from v3? Start with [Migrating from v3](/releases/migration).
 
+<Update label="v4.23.0">
+  **Check before upgrading**
+
+  - A retry receipt only re-sends messages you sent: a custom message store must keep `key.fromMe` on saved messages, or `getMessage` returns nothing for them.
+  - Media downloads are stricter: a bad MAC or a non-WhatsApp media URL now throws instead of returning corrupt bytes.
+  - Raw `client.socket.query()` throws a 408 error on timeout instead of resolving `undefined`.
+
+  **Changed**
+
+  - Built on stable Baileys `7.1.1` (was `7.0.0-rc14`). One bad incoming stanza no longer drops the connection, a failed WebSocket upgrade aborts cleanly, the 405 reconnect loop is fixed, and channel images and voice notes no longer arrive gray or fail with error 479. Includes the 7.0.2 security fixes.
+</Update>
+
 <Update label="v4.22.0">
   **Check before upgrading**
 

@@ -118,7 +118,7 @@ describe('smoke: realistic bot stories', () => {
     expect(calls).toHaveLength(4)
     expect('album' in calls[0]!.content).toBe(true)
     for (const child of calls.slice(1)) {
-      expect(child.content.albumParentKey).toBeDefined()
+      expect(child.content.association).toMatchObject({ type: 'MEDIA_ALBUM' })
     }
   })
 

@@ -65,15 +65,34 @@ describe('getMessage resend wiring', () => {
     const sock = createMockSocket({ user: { id: 'me@s.whatsapp.net' } })
     makeWASocketMock.mockReturnValue(sock)
     const content = { conversation: 'hai' }
-    const store = fakeStore({ MSG1: { key: { id: 'MSG1' }, message: content } })
+    const store = fakeStore({ MSG1: { key: { id: 'MSG1', fromMe: true }, message: content } })
     const c = new Client({ auth: memAuth(), autoConnect: false, store })
     void c.connect()
     await vi.waitFor(() => expect(makeWASocketMock).toHaveBeenCalled())
     const config = makeWASocketMock.mock.calls[0][0] as {
-      getMessage?: (k: { id?: string }) => Promise<unknown>
+      getMessage?: (k: { id?: string; fromMe?: boolean }) => Promise<unknown>
     }
     expect(typeof config.getMessage).toBe('function')
-    await expect(config.getMessage?.({ id: 'MSG1' })).resolves.toEqual(content)
+    await expect(config.getMessage?.({ id: 'MSG1', fromMe: true })).resolves.toEqual(content)
+  })
+
+  it('never re-sends a message that is not ours (forged retry receipt)', async () => {
+    const sock = createMockSocket({ user: { id: 'me@s.whatsapp.net' } })
+    makeWASocketMock.mockReturnValue(sock)
+    const store = fakeStore({
+      IN1: { key: { id: 'IN1', fromMe: false }, message: { conversation: 'secret' } },
+      MINE: { key: { id: 'MINE', fromMe: true }, message: { conversation: 'mine' } },
+    })
+    const c = new Client({ auth: memAuth(), autoConnect: false, store })
+    void c.connect()
+    await vi.waitFor(() => expect(makeWASocketMock).toHaveBeenCalled())
+    const config = makeWASocketMock.mock.calls[0][0] as {
+      getMessage?: (k: { id?: string; fromMe?: boolean }) => Promise<unknown>
+    }
+    await expect(config.getMessage?.({ id: 'IN1', fromMe: false })).resolves.toBeUndefined()
+    // a store that ignores fromMe in the lookup must still not leak the inbound copy
+    await expect(config.getMessage?.({ id: 'IN1', fromMe: true })).resolves.toBeUndefined()
+    await expect(config.getMessage?.({ id: 'MINE' })).resolves.toBeUndefined()
   })
 
   it('resolves undefined when the message is not in the store', async () => {
@@ -83,8 +102,8 @@ describe('getMessage resend wiring', () => {
     void c.connect()
     await vi.waitFor(() => expect(makeWASocketMock).toHaveBeenCalled())
     const config = makeWASocketMock.mock.calls[0][0] as {
-      getMessage?: (k: { id?: string }) => Promise<unknown>
+      getMessage?: (k: { id?: string; fromMe?: boolean }) => Promise<unknown>
     }
-    await expect(config.getMessage?.({ id: 'NOPE' })).resolves.toBeUndefined()
+    await expect(config.getMessage?.({ id: 'NOPE', fromMe: true })).resolves.toBeUndefined()
   })
 })

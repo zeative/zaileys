@@ -121,7 +121,7 @@ Database drivers are **optional** peer dependencies — you install only the one
 
 ### The Baileys dependency
 
-The Unofficial provider is built on [Baileys](https://github.com/WhiskeySockets/Baileys), which Zaileys depends on at `^7.0.0-rc14` — a release candidate, not a stable release. That range accepts later `7.0.0` candidates and stable `7.x` when it lands.
+The Unofficial provider is built on [Baileys](https://github.com/WhiskeySockets/Baileys), which Zaileys depends on at `^7.1.1` (stable). That range accepts later `7.x` releases.
 
 <Warning>
 Because it is a prerelease, a plain `npm install` on a new machine can resolve to a newer release candidate than the one Zaileys was tested against, and WhatsApp Web internals change between candidates. Commit your lockfile so every machine and every deploy installs the same Baileys build.

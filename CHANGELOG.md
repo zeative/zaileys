@@ -1,5 +1,20 @@
 # zaileys
 
+## 4.23.0
+
+### Minor Changes
+
+- upgrade Baileys from `7.0.0-rc14` to stable `7.1.1`. Fewer needless disconnects: an error in one incoming stanza no longer closes the socket, a failed WebSocket upgrade aborts cleanly instead of hanging, a media download that drops mid-stream fails that download only, and the version-fetch 404 behind the 405 reconnect loop is fixed. Newsletter (channel) images and voice notes no longer arrive gray or fail with error 479. Includes the 7.0.2 security fixes (Noise certificate check, media URL/MAC checks, link-preview SSRF).
+- albums use Baileys' new `association: { type: 'MEDIA_ALBUM' }` instead of the deprecated `albumParentKey`; same result on the wire.
+- remove the `a.whatsapp.net` media-host workaround, now fixed in Baileys (#2900).
+
+### Check before upgrading
+
+- a retry receipt only re-sends messages we sent: `getMessage` now returns nothing unless both the requested key and the stored message have `fromMe: true`. A custom message store must keep `key.fromMe` on saved messages.
+- media downloads are stricter: a bad MAC, a `directPath` without a leading `/` or a non-`whatsapp.net` URL now throws instead of returning corrupt bytes.
+- raw `client.socket.query()` throws a Boom 408 on timeout instead of resolving `undefined`.
+- env vars `WHATSAPP_RUST_BRIDGE_*` are renamed to `BAILEYS_CORE_*` by Baileys; mock WhatsApp servers need a `noiseCertificateRoot`.
+
 ## 4.22.0
 
 ### Minor Changes

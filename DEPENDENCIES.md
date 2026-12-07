@@ -8,9 +8,9 @@ Zaileys v4 is a **single package** (no workspaces). Media processing that used t
 
 ## Runtime dependencies (`dependencies`)
 
-### baileys — `^7.0.0-rc14`
-Core WhatsApp Web (multi-device) protocol; every WA operation delegates here. `rc13` patches the
-message-spoofing vulnerability **CVE-2026-48063** and adds TC tokens / album / LID support.
+### baileys — `^7.1.1`
+Core WhatsApp Web (multi-device) protocol; every WA operation delegates here. `rc13` patched the
+message-spoofing vulnerability **CVE-2026-48063** and added TC tokens / album / LID support; `7.0.2` adds media, Noise and link-preview hardening.
 Consumers: `src/connection`, `src/auth`, `src/store`, `src/events`, `src/builder`.
 
 ### @ffmpeg-installer/ffmpeg — `^1.1.0`

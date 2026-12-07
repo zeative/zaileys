@@ -1,5 +1,11 @@
 # zaileys
 
+## 4.23.1
+
+### Patch Changes
+
+- README on npm now lists the v4.23 changes under "What's new". No code changes.
+
 ## 4.23.0
 
 ### Minor Changes

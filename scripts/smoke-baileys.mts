@@ -28,7 +28,7 @@ const assertions: Array<[string, unknown]> = [
 
 for (const [name, value] of assertions) {
   if (value == null) {
-    console.error(`FAIL: ${name} is null/undefined from baileys rc13`)
+    console.error(`FAIL: ${name} is null/undefined from baileys`)
     process.exit(1)
   }
 }
@@ -46,7 +46,7 @@ type _TypeChecks = {
 }
 void (null as unknown as _TypeChecks)
 
-console.log('OK: baileys rc13 public API surface verified')
+console.log('OK: baileys public API surface verified')
 console.log(`  - makeWASocket: ${typeof makeWASocket}`)
 console.log(`  - DisconnectReason keys: ${Object.keys(DisconnectReason).length}`)
 console.log(`  - WAMessageAddressingMode: ${JSON.stringify(WAMessageAddressingMode)}`)

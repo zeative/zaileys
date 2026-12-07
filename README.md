@@ -162,7 +162,7 @@ Upgrading from the four earlier skills (`zaileys-assist`, `-scaffold`, `-debug`,
 - **Safe by default** — broadcasts are evenly paced, each sender is limited to 20 commands a minute, the default message store is capped, and reconnects back off — so a busy or abused bot keeps running on a small server.
 - **Lightweight** — nine runtime dependencies, and importing Zaileys adds only about 13 ms on top of Baileys itself.
 - **Runs everywhere** — dual ESM/CJS with `.d.ts` + `.d.cts` types; verified on Node, Bun, Deno, and Termux.
-- **Modern foundation** — Baileys `7.0.0-rc14` (includes the CVE-2026-48063 spoofing patch), built and type-checked with the native (Go) TypeScript 7 compiler.
+- **Modern foundation** — Baileys `7.1.1` (stable; includes the CVE-2026-48063 spoofing patch and the 7.0.2 security hardening), built and type-checked with the native (Go) TypeScript 7 compiler.
 
 ## Install
 

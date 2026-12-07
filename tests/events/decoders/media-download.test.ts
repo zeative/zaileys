@@ -46,7 +46,7 @@ describe('createDownloadFn', () => {
     expect(downloadMediaMessage).toHaveBeenCalledWith(expect.anything(), 'buffer', {})
   })
 
-  it('sends a sticker whose url sits on the a.whatsapp.net placeholder to the default media host', async () => {
+  it('leaves an a.whatsapp.net placeholder url to baileys (fixed upstream in 7.0.0, #2900)', async () => {
     downloadMediaMessage.mockResolvedValueOnce(Buffer.alloc(1))
     const msg = {
       key: { remoteJid: '111@s.whatsapp.net', id: 'S' },
@@ -57,7 +57,7 @@ describe('createDownloadFn', () => {
       },
     } as unknown as WAMessage
     await createDownloadFn(msg, 'sticker')()
-    expect(downloadMediaMessage).toHaveBeenCalledWith(msg, 'buffer', { host: 'mmg.whatsapp.net' })
+    expect(downloadMediaMessage).toHaveBeenCalledWith(msg, 'buffer', {})
   })
 
   it('falls back to octet-stream when mimetype is absent', async () => {

@@ -1640,10 +1640,17 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
     this.watchdog = undefined
   }
 
+  /**
+   * Retry receipts may only re-send our own messages (baileys 7.0.2 advisory): a forged receipt for
+   * an inbound id would otherwise re-encrypt someone else's message to the requester. Custom stores
+   * may ignore `fromMe` in the lookup, so both the key and the stored copy must be ours.
+   */
   private async resolveMessageForResend(key: WAMessageKey): Promise<NonNullable<WAMessage['message']> | undefined> {
+    if (!key.fromMe) return undefined
     try {
       const found = await this.store.getMessage(key)
-      return found?.message ?? undefined
+      if (!found?.key?.fromMe) return undefined
+      return found.message ?? undefined
     } catch (err) {
       this.logger.warn(err, 'getMessage resend lookup failed')
       return undefined

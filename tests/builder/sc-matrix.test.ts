@@ -155,7 +155,7 @@ describe('[SC-2] media uniform sources + PTT + sticker WebP', () => {
   })
 })
 
-describe('[SC-3] album rc11+ albumParentKey', () => {
+describe('[SC-3] album MEDIA_ALBUM association', () => {
   it('[SC-3] sends parent then one child per item', async () => {
     setupMedia()
     const { socket, calls } = makeSocket()
@@ -168,7 +168,7 @@ describe('[SC-3] album rc11+ albumParentKey', () => {
     expect('album' in calls[0]!.content).toBe(true)
   })
 
-  it('[SC-3] propagates parent key as albumParentKey on each child', async () => {
+  it('[SC-3] links each child to the parent key via association', async () => {
     setupMedia()
     const { socket, calls } = makeSocket()
     await MessageBuilder.create(socket, RECIPIENT).album([
@@ -178,7 +178,7 @@ describe('[SC-3] album rc11+ albumParentKey', () => {
     ])
     const parentKey = { id: 'sc-1', remoteJid: RECIPIENT, fromMe: true }
     for (const child of calls.slice(1)) {
-      expect(child.content.albumParentKey).toEqual(parentKey)
+      expect(child.content.association).toEqual({ type: 'MEDIA_ALBUM', parent: parentKey })
     }
   })
 

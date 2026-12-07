@@ -66,7 +66,7 @@ describe('sendAlbum', () => {
     const firstArgs = sendSpy.mock.calls[0]
     expect('album' in (firstArgs![1] as Record<string, unknown>)).toBe(true)
     const secondArgs = sendSpy.mock.calls[1]
-    expect((secondArgs![1] as Record<string, unknown>).albumParentKey).toBeDefined()
+    expect((secondArgs![1] as Record<string, unknown>).association).toMatchObject({ type: 'MEDIA_ALBUM' })
   })
 
   it('sets expectedImageCount and expectedVideoCount on parent', async () => {
@@ -78,16 +78,17 @@ describe('sendAlbum', () => {
     expect(album.expectedVideoCount).toBe(1)
   })
 
-  it('propagates parent key as albumParentKey on every child', async () => {
+  it('links every child to the parent with a MEDIA_ALBUM association', async () => {
     setupMedia()
     const { socket, calls } = makeSocket()
     const sendSpy = vi.spyOn(socket, 'sendMessage')
     await sendAlbum(socket, RECIPIENT, items('image', 'video'), { recipient: RECIPIENT })
     const parentKey = { id: 'K1', remoteJid: RECIPIENT, fromMe: true }
     for (const args of sendSpy.mock.calls.slice(1)) {
-      expect((args[1] as Record<string, unknown>).albumParentKey).toEqual(parentKey)
+      expect((args[1] as Record<string, unknown>).association).toEqual({ type: 'MEDIA_ALBUM', parent: parentKey })
+      expect('albumParentKey' in (args[1] as Record<string, unknown>)).toBe(false)
     }
-    expect(calls.slice(1).every((c) => c.content.albumParentKey)).toBe(true)
+    expect(calls.slice(1).every((c) => c.content.association)).toBe(true)
   })
 
   it('returns the parent key', async () => {

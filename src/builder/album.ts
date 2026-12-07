@@ -64,8 +64,10 @@ export const sendAlbum = async (
 
   let index = 0
   for (const item of items) {
-    const child = (await buildChildContent(item)) as AnyMessageContent & { albumParentKey?: WAMessageKey }
-    child.albumParentKey = parentKey
+    const child = (await buildChildContent(item)) as AnyMessageContent & {
+      association?: { type: 'MEDIA_ALBUM'; parent: WAMessageKey }
+    }
+    child.association = { type: 'MEDIA_ALBUM', parent: parentKey }
     try {
       await socket.sendMessage(recipient, child)
     } catch (err) {

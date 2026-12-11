@@ -1137,8 +1137,10 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
     const room = msg.roomId
     /** A status reports its poster as the room, but it never carries that chat's timer. */
     if (room === null || msg.isStory) return
-    /** Own messages may predate the timer, and our sends echo back as old upserts carrying any one-off timer. */
-    if (msg.isFromMe && (msg.ephemeralDuration === null || msg.isOld)) return
+    /** baileys flushes a catch-up batch's chats.update before its messages, so their timers may be stale. */
+    if (msg.isOld) return
+    /** Own messages may predate the timer; our own sends echo back as old upserts and are skipped above. */
+    if (msg.isFromMe && msg.ephemeralDuration === null) return
     this.setChatTimer(room, msg.ephemeralDuration)
   }
 

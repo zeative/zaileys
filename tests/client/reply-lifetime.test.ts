@@ -187,6 +187,17 @@ describe('raw socket sends inherit the timer too', () => {
     expect((sendMessage.mock.calls[3] as unknown[])[2]).toEqual({ ephemeralExpiration: 86400 })
   })
 
+  it('does not let a catch-up message undo a timer change flushed ahead of it', async () => {
+    const { client, socket, sendMessage, handlers } = rawSocket()
+    ;(client as unknown as Internals).wireSocket(socket)
+    client.emit('message', msg(604800))
+    /** baileys' event buffer emits chats.update before messages.upsert, whatever order they happened in. */
+    handlers.get('chats.update')?.([{ id: SENDER, ephemeralExpiration: null }])
+    client.emit('message', { ...msg(604800), isOld: true } as MessageContext)
+    await socket.sendMessage(SENDER, { text: 'halo' })
+    expect((sendMessage.mock.calls[0] as unknown[])[2]).toBeUndefined()
+  })
+
   it('asks for a LID only when a phone-number chat gains or changes a timer', async () => {
     const { client, socket, handlers } = rawSocket()
     const getLIDForPN = vi.fn(async () => null)

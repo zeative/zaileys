@@ -206,7 +206,6 @@ export const parseMexUsers = (result: unknown): Array<{ jid: string; username: s
   return out
 }
 
-/** Structural view of baileys' `signalRepository.lidMapping`, which no public socket type exposes. */
 /** Content types that must not carry a disappearing timer; WhatsApp rejects or ignores it there. */
 const RELAY_NO_TIMER = new Set<string>([
   'protocolMessage',
@@ -221,6 +220,7 @@ const RELAY_NO_TIMER = new Set<string>([
 
 const CONTROL_CONTENT = ['react', 'delete', 'edit', 'pin', 'keep', 'disappearingMessagesInChat', 'limitSharing']
 
+/** Structural view of baileys' `signalRepository.lidMapping`, which no public socket type exposes. */
 interface LidMappingStore {
   getPNForLID?: (lid: string) => Promise<string | null>
   getLIDForPN?: (pn: string) => Promise<string | null>
@@ -238,12 +238,14 @@ interface ConnectionUpdate {
 /** Most chat timers kept in memory; a DM can take two, one under its PN and one under its LID. */
 const CHAT_TIMER_MAX = 500
 
+/** Session-value scope that persists learned chat timers; the colon keeps it apart from user jids. */
+const CHAT_TIMER_SCOPE = 'zaileys:chat-timers'
+
 /**
  * The default auth store interpolates this straight into a path it later removes recursively, so a
  * value like `../../..` would delete arbitrary directories — reachable wherever the id comes from a
  * request or a database row.
  */
-const CHAT_TIMER_SCOPE = 'zaileys:chat-timers'
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 
 /**

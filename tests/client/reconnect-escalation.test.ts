@@ -73,7 +73,12 @@ function boomErr(statusCode: number): Error {
   return e
 }
 
-const { probeMock } = vi.hoisted(() => ({ probeMock: vi.fn(async (): Promise<unknown> => null) }))
+const { probeMock, lookupMock } = vi.hoisted(() => ({
+  probeMock: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
+  lookupMock: vi.fn(async (): Promise<unknown> => ({ address: '127.0.0.1', family: 4 })),
+}))
+
+vi.mock('node:dns/promises', () => ({ lookup: lookupMock, default: { lookup: lookupMock } }))
 
 vi.mock('../../src/connection/network-probe.js', () => ({
   WHATSAPP_HOST: 'web.whatsapp.com',
@@ -126,6 +131,8 @@ beforeEach(() => {
   makeWASocketMock.mockReset()
   probeMock.mockReset()
   probeMock.mockResolvedValue(null)
+  lookupMock.mockReset()
+  lookupMock.mockResolvedValue({ address: '127.0.0.1', family: 4 })
   vi.useFakeTimers()
 })
 
@@ -243,6 +250,24 @@ describe('Client — reconnect escalation', () => {
     expect(probeMock).toHaveBeenCalledTimes(2)
     expect(socks).toHaveLength(2)
     await c.disconnect()
+  })
+
+  it('disconnect() during a network check leaves no timers behind', async () => {
+    const actual = await vi.importActual<typeof import('../../src/connection/network-probe.js')>(
+      '../../src/connection/network-probe.js',
+    )
+    probeMock.mockImplementation((...args) => actual.probeNetwork(...(args as Parameters<typeof actual.probeNetwork>)))
+    lookupMock.mockImplementation(() => new Promise<never>(() => undefined))
+    const { c, socks } = setup()
+    await start(c, socks)
+    socks[0]!.triggerConnectionUpdate({ connection: 'close', lastDisconnect: { error: netErr('ENOTFOUND') } })
+    await vi.advanceTimersByTimeAsync(15)
+    expect(lookupMock).toHaveBeenCalledTimes(1)
+    await c.disconnect()
+    expect(c.state).toBe('disconnected')
+    expect(vi.getTimerCount()).toBe(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(socks).toHaveLength(1)
   })
 
   it('skips the probe for WhatsApp-side errors and when networkCheck is false', async () => {

@@ -111,7 +111,7 @@ import {
   isLocalNetworkCode,
   type DisconnectDetail,
 } from '../connection/disconnect-detail.js'
-import { probeNetwork } from '../connection/network-probe.js'
+import { probeNetwork, WHATSAPP_HOST } from '../connection/network-probe.js'
 import { createSocketCaches } from '../connection/socket-caches.js'
 import {
   attachConnectionWatchdog,
@@ -312,6 +312,8 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
   private chatTimersClearedDuringLoad: Set<string> | undefined
   private _socket: BaileysSocket | undefined
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined
+  /** The DNS check a reconnect runs before logging in; aborted with the runtime so its timeout never outlives it. */
+  private networkProbe: AbortController | undefined
   /** Lets overlapping `disconnect()` calls, including the library's own, share one teardown. */
   private disconnectInflight: Promise<void> | undefined
   private listenerCleanup: SocketCleanup[] = []
@@ -838,6 +840,8 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = undefined
     }
+    this.networkProbe?.abort()
+    this.networkProbe = undefined
     this.stopWatchdog()
     this.inboundHandle?.detach()
     this.inboundHandle = undefined
@@ -1963,9 +1967,12 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
   private async runReconnect(reason: DisconnectReasonDomain, detail: DisconnectDetail): Promise<void> {
     const checkNetwork = this.reconnectOptions.networkCheck ?? true
     if (checkNetwork && isLocalNetworkCode(detail.errorCode)) {
-      const failure = await probeNetwork()
+      const probe = new AbortController()
+      this.networkProbe = probe
+      const failure = await probeNetwork(WHATSAPP_HOST, undefined, probe.signal)
+      if (this.networkProbe === probe) this.networkProbe = undefined
       /** disconnect() or a new connect() during the lookup owns the client now. */
-      if (this.machine.state !== 'reconnecting' || this.reconnectTimer) return
+      if (probe.signal.aborted || this.machine.state !== 'reconnecting' || this.reconnectTimer) return
       if (failure) {
         const decision = this.reconnectStrategy.next(reason)
         if (decision) {

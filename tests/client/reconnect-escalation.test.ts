@@ -190,6 +190,24 @@ describe('Client — reconnect escalation', () => {
     await c.disconnect()
   })
 
+  it('restarts at once on the 515 that follows re-linking after a stalled logout', async () => {
+    const { c, auth, socks } = setup()
+    const stalled = vi.fn()
+    c.on('reconnect-stalled', stalled)
+    await start(c, socks)
+    for (let i = 0; i < 3; i++) await failLatest(socks, boomErr(503), 20)
+    socks.at(-1)!.triggerConnectionUpdate({ connection: 'close', lastDisconnect: { error: boomErr(401) } })
+    await vi.waitFor(() => expect(c.state).toBe('disconnected'))
+    await start(c, socks)
+    socks.at(-1)!.triggerConnectionUpdate({ connection: 'close', lastDisconnect: { error: boomErr(401) } })
+    await vi.waitFor(() => expect(auth.__wipeCreds).toBe(1))
+    await vi.waitFor(() => expect(c.state).toBe('disconnected'))
+    await start(c, socks)
+    await failLatest(socks, boomErr(515), 1)
+    expect(stalled).not.toHaveBeenCalled()
+    await c.disconnect()
+  })
+
   it('a logout without a failure streak still clears as before', async () => {
     const { c, auth, socks } = setup()
     const suspected = vi.fn()

@@ -402,6 +402,15 @@ describe('createReconnectStrategy — stalled tiers', () => {
     expect(s.next('rate-limited')).toEqual({ attempt: 2, delayMs: 90_000, tier: 1 })
   })
 
+  it('still reconnects at once on the first restart-required after the slow tiers began', () => {
+    const s = createReconnectStrategy({ ...opts, stallThreshold: 2, stalledDelaysMs: [5000] })
+    s.next('unknown')
+    s.next('unknown')
+    expect(s.next('unknown')).toEqual({ attempt: 3, delayMs: 5000, tier: 1 })
+    expect(s.next('restart-required')).toEqual({ attempt: 4, delayMs: 0 })
+    expect(s.next('restart-required')).toEqual({ attempt: 5, delayMs: 5000, tier: 3 })
+  })
+
   it('honours custom tiers, Infinity disables them, and reset() starts over', () => {
     const s = createReconnectStrategy({ ...opts, stallThreshold: 2, stalledDelaysMs: [5000] })
     s.next('unknown')

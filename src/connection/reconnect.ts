@@ -101,6 +101,11 @@ export function createReconnectStrategy(
     const nextAttempt = attempts + 1
     if (nextAttempt > maxAttempts) return null
     attempts = nextAttempt
+    /** WhatsApp sends 515 right after pairing and wants an immediate restart, stalled or not; a repeat backs off. */
+    if (reason === 'restart-required' && !restartFastPathUsed) {
+      restartFastPathUsed = true
+      return { attempt: nextAttempt, delayMs: 0 }
+    }
     /**
      * Past the threshold the outage is long, not a blip: retrying every `maxDelayMs` forever only
      * hammers WhatsApp (an earlier 12-hour outage ran 750 logins and ended with the device unlinked).
@@ -114,11 +119,6 @@ export function createReconnectStrategy(
     }
     if (isRateLimited(reason)) {
       return { attempt: nextAttempt, delayMs: rateLimitedDelayMs }
-    }
-    /** WhatsApp sends 515 right after pairing and asks for an immediate restart; a repeat falls back to backoff. */
-    if (reason === 'restart-required' && !restartFastPathUsed) {
-      restartFastPathUsed = true
-      return { attempt: nextAttempt, delayMs: 0 }
     }
     const exponent = Math.pow(2, nextAttempt - 1)
     const base = Math.min(maxDelayMs, initialDelayMs * exponent)

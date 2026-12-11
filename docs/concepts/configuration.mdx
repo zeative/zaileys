@@ -304,7 +304,7 @@ client.on('disconnect', ({ reason, willReconnect }) => {
   Failed retries in a row before the client slows down to `stalledDelaysMs` and emits `reconnect-stalled`. A whole number of `1` or more; anything else throws `INVALID_OPTIONS`. `Infinity` keeps the plain backoff forever.
 </ParamField>
 <ParamField body="reconnect.stalledDelaysMs" type="number[]" default="[300000, 900000, 1800000]">
-  The slow retry waits after the threshold, used in order; the last one repeats.
+  The slow retry waits after the threshold, used in order; the last one repeats. The first `restart-required` still reconnects at once.
 </ParamField>
 <ParamField body="reconnect.networkCheck" type="boolean" default="true">
   When a drop looks like the host's own network (DNS failure, unreachable network), check DNS before logging in again and skip the login while it is down. `reconnecting` then has `networkDown: true`.

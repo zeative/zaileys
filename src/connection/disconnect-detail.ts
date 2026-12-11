@@ -28,6 +28,17 @@ const NETWORK_STATUS: ReadonlySet<number> = new Set([408, 428])
 const SESSION_STATUS: ReadonlySet<number> = new Set([401, 403, 411, 440, 500])
 const MESSAGE_MAX = 200
 
+/** The masking regexes are superlinear on long runs without spaces, so they only ever see this much. */
+const MASK_WINDOW = MESSAGE_MAX * 4
+
+/** A token cut by the window may be half a number too short to mask, so a cut token with digits is dropped. */
+function maskWindow(message: string): string {
+  if (message.length <= MASK_WINDOW) return message
+  const window = message.slice(0, MASK_WINDOW)
+  const tail = window.slice(window.search(/\S*$/))
+  return /\d/.test(tail) ? window.slice(0, window.length - tail.length) : window
+}
+
 interface Loose {
   output?: unknown
   statusCode?: unknown
@@ -50,7 +61,7 @@ const asText = (value: unknown): string | undefined => {
 
 /** Masks JIDs and long digit runs so logs never carry a phone number. */
 export function sanitizeDisconnectMessage(message: string): string {
-  const masked = message
+  const masked = maskWindow(message)
     .replace(/[^\s@()]+@[\w.-]+/g, '<jid>')
     .replace(/\+?\d[\d\s-]{6,}\d/g, '<num>')
   return masked.length > MESSAGE_MAX ? `${masked.slice(0, MESSAGE_MAX - 1)}…` : masked

@@ -55,6 +55,20 @@ describe('sanitizeDisconnectMessage', () => {
   it('caps the length at 200 characters', () => {
     expect(sanitizeDisconnectMessage('x'.repeat(500))).toHaveLength(200)
   })
+
+  it('bounds the work on a huge message before masking it', () => {
+    const started = performance.now()
+    const out = sanitizeDisconnectMessage('x'.repeat(100_000))
+    expect(out).toHaveLength(200)
+    expect(performance.now() - started).toBeLessThan(250)
+  })
+
+  it('drops a number cut in half by the masking window instead of leaking its digits', () => {
+    const jids = '1234567890@s.whatsapp.net '.repeat(30)
+    const out = sanitizeDisconnectMessage(`${jids}abcdefghijklmn 6281234567890 ${'z'.repeat(50)}`)
+    expect(out).toContain('<jid>')
+    expect(out).not.toContain('62812')
+  })
 })
 
 describe('isLocalNetworkCode', () => {

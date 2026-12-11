@@ -10,8 +10,9 @@ export const ffmpegTransform = async (
   const slug = label.replace(/[^a-z0-9]+/gi, '_').toLowerCase();
   const tempIn = FileManager.createTempPath(`${slug}_in`, inExt);
   const tempOut = FileManager.createTempPath(`${slug}_out`, outExt);
-  await FileManager.safeWriteFile(tempIn, buffer);
   try {
+    /** Inside the try: a write that fails part way (full disk) has already created the file. */
+    await FileManager.safeWriteFile(tempIn, buffer);
     const resolved = typeof options === 'function' ? await options(tempIn) : options;
     await FFmpegProcessor.process({
       input: tempIn,

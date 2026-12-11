@@ -204,6 +204,14 @@ describe('MessageBuilder.album', () => {
     expect('album' in calls[0]!.content).toBe(true)
   })
 
+  it('gives every child the same disappearing timer as the parent', async () => {
+    setupMedia()
+    const { socket, calls } = makeSocket()
+    await MessageBuilder.create(socket, RECIPIENT).album(items('image', 'video')).disappearing(86400)
+    expect(calls).toHaveLength(3)
+    for (const call of calls) expect(call.options.ephemeralExpiration).toBe(86400)
+  })
+
   it('forwards chained reply and mentions to the parent send', async () => {
     setupMedia()
     const { socket, calls } = makeSocket()

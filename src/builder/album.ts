@@ -62,6 +62,9 @@ export const sendAlbum = async (
     throw new ZaileysBuilderError('SEND_FAILED', 'album parent returned no message key')
   }
 
+  /** Each child is its own message; without the parent's timer it outlives the album or uses another one. */
+  const childOptions: MiscMessageGenerationOptions | undefined =
+    context.disappearingSeconds === undefined ? undefined : { ephemeralExpiration: context.disappearingSeconds }
   let index = 0
   for (const item of items) {
     const child = (await buildChildContent(item)) as AnyMessageContent & {
@@ -69,7 +72,7 @@ export const sendAlbum = async (
     }
     child.association = { type: 'MEDIA_ALBUM', parent: parentKey }
     try {
-      await socket.sendMessage(recipient, child)
+      await socket.sendMessage(recipient, child, childOptions)
     } catch (err) {
       throw new ZaileysBuilderError('SEND_FAILED', 'album child send rejected', {
         cause: { parentKey, index, error: err },

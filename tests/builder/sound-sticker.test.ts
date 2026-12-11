@@ -25,6 +25,7 @@ vi.mock('../../src/media/index.js', () => ({
 
 import { MessageBuilder, type BuilderSocketLike } from '../../src/builder/builder.js'
 import { attachStickerAudio } from '../../src/builder/content/sticker.js'
+import { CloudTransport } from '../../src/cloud/transport.js'
 import { MemoryMessageStore } from '../../src/store/adapters/memory.js'
 
 const RECIPIENT = '1@s.whatsapp.net'
@@ -144,6 +145,19 @@ describe('sticker({ sound })', () => {
     await expect(
       MessageBuilder.create(socket, RECIPIENT).sticker(videoBuffer, { sound: true }),
     ).rejects.toMatchObject({ code: 'SEND_FAILED' })
+  })
+
+  it('rejects on the cloud provider with SEND_FAILED before any Graph request', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network in tests'))
+    try {
+      const transport = new CloudTransport({ accessToken: 'tok', phoneNumberId: '555' })
+      await expect(
+        MessageBuilder.create(transport, RECIPIENT).sticker(videoBuffer, { sound: true }),
+      ).rejects.toMatchObject({ code: 'SEND_FAILED' })
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      fetchSpy.mockRestore()
+    }
   })
 
   it('keeps the plain sticker path when sound is false', async () => {

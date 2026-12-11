@@ -1148,25 +1148,32 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
 
   /** Records a chat's disappearing timer under both its PN and LID so either addressing form inherits it. */
   private setChatTimer(jid: string, seconds: number | null | undefined): void {
-    const apply = (key: string): void => {
+    const apply = (key: string): boolean => {
       if (!seconds || seconds <= 0) {
         const cleared = this.chatTimersClearedDuringLoad
         if (cleared !== undefined && cleared.size < CHAT_TIMER_MAX) cleared.add(key)
-        if (this.chatExpiration.delete(key)) this.saveChatTimersSoon()
-        return
+        if (!this.chatExpiration.delete(key)) return false
+        this.saveChatTimersSoon()
+        return true
       }
-      if (this.chatExpiration.get(key) === seconds) return
+      if (this.chatExpiration.get(key) === seconds) return false
       if (this.chatExpiration.size >= CHAT_TIMER_MAX && !this.chatExpiration.has(key)) {
         const oldest = this.chatExpiration.keys().next().value
         if (oldest !== undefined) this.chatExpiration.delete(oldest)
       }
       this.chatExpiration.set(key, seconds)
       this.saveChatTimersSoon()
+      return true
     }
     const key = normalizedUserJid(jid)
-    apply(key)
+    const changed = apply(key)
     const mapping = this.lidMapping()
-    const alias = key.endsWith('@lid') ? mapping?.getPNForLID : key.endsWith('@s.whatsapp.net') ? mapping?.getLIDForPN : undefined
+    /** getLIDForPN falls back to a USync query, so asking for every untimed chat or repeat message floods WhatsApp. */
+    const alias = key.endsWith('@lid')
+      ? mapping?.getPNForLID
+      : key.endsWith('@s.whatsapp.net') && changed
+        ? mapping?.getLIDForPN
+        : undefined
     if (alias === undefined) return
     void Promise.resolve()
       .then(() => alias.call(mapping, key))

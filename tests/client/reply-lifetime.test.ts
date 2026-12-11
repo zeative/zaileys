@@ -178,6 +178,30 @@ describe('raw socket sends inherit the timer too', () => {
     expect((sendMessage.mock.calls[3] as unknown[])[2]).toEqual({ ephemeralExpiration: 86400 })
   })
 
+  it('asks for a LID only when a phone-number chat gains or changes a timer', async () => {
+    const { client, socket, handlers } = rawSocket()
+    const getLIDForPN = vi.fn(async () => null)
+    Object.assign(socket, { signalRepository: { lidMapping: { getLIDForPN, getPNForLID: vi.fn(async () => null) } } })
+    ;(client as unknown as { _socket: unknown })._socket = socket
+    ;(client as unknown as Internals).wireSocket(socket)
+    /** Decoded history conversations report the field through their prototype even when it is unset. */
+    const chats = Array.from({ length: 50 }, (_, i) =>
+      Object.assign(Object.create({ ephemeralExpiration: null }) as object, { id: `62811${i}@s.whatsapp.net` }),
+    )
+    handlers.get('messaging-history.set')?.({ chats })
+    client.emit('message', msg())
+    client.emit('message', msg())
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(getLIDForPN).not.toHaveBeenCalled()
+    client.emit('message', msg(604800))
+    client.emit('message', msg(604800))
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(getLIDForPN).toHaveBeenCalledTimes(1)
+    expect(getLIDForPN).toHaveBeenCalledWith(SENDER)
+  })
+
   it('stamps contextInfo.expiration on socket.relayMessage, turning bare text into extended text', async () => {
     const { client, socket, relayMessage } = rawSocket()
     client.emit('message', msg(86400))

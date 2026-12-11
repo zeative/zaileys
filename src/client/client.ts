@@ -1214,14 +1214,17 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
         apply: (target, thisArg, args: Parameters<BaileysSocket['sendMessage']>) => {
           const [jid, content, options = {}] = args
           const c = (content ?? {}) as Record<string, unknown>
-          if (typeof jid === 'string' && 'disappearingMessagesInChat' in c) {
-            const v = c['disappearingMessagesInChat']
-            this.setChatTimer(jid, v === true ? 604800 : typeof v === 'number' ? v : null)
-          }
           const control = CONTROL_CONTENT.some((k) => k in c)
           const timer = options.ephemeralExpiration === undefined && !control ? timerFor(jid) : undefined
           if (timer !== undefined) args = [jid, content, { ...options, ephemeralExpiration: timer }]
-          return Reflect.apply(target, thisArg, args)
+          const sent: unknown = Reflect.apply(target, thisArg, args)
+          if (typeof jid !== 'string' || !('disappearingMessagesInChat' in c)) return sent
+          const v = c['disappearingMessagesInChat']
+          /** Recorded only once accepted: a refused toggle (not a group admin) leaves the chat's timer as it was. */
+          return Promise.resolve(sent).then((result) => {
+            this.setChatTimer(jid, v === true ? 604800 : typeof v === 'number' ? v : null)
+            return result
+          })
         },
       })
     }

@@ -166,6 +166,18 @@ describe('raw socket sends inherit the timer too', () => {
     expect((sendMessage.mock.calls[1] as unknown[])[2]).toBeUndefined()
   })
 
+  it('keeps the old timer when switching disappearing messages on fails', async () => {
+    const { socket, sendMessage } = rawSocket()
+    sendMessage.mockRejectedValueOnce(new Error('not-authorized'))
+    const group = '1203@g.us'
+    await expect(socket.sendMessage(group, { disappearingMessagesInChat: 86400 })).rejects.toThrow('not-authorized')
+    await socket.sendMessage(group, { text: 'I need to be an admin for that' })
+    expect((sendMessage.mock.calls[1] as unknown[])[2]).toBeUndefined()
+    await socket.sendMessage(group, { disappearingMessagesInChat: 86400 })
+    await socket.sendMessage(group, { text: 'on now' })
+    expect((sendMessage.mock.calls[3] as unknown[])[2]).toEqual({ ephemeralExpiration: 86400 })
+  })
+
   it('stamps contextInfo.expiration on socket.relayMessage, turning bare text into extended text', async () => {
     const { client, socket, relayMessage } = rawSocket()
     client.emit('message', msg(86400))

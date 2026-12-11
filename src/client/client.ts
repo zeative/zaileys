@@ -1137,8 +1137,8 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
     const room = msg.roomId
     /** A status reports its poster as the room, but it never carries that chat's timer. */
     if (room === null || msg.isStory) return
-    /** Our own echoes may come from a send that predates the timer, so they never switch it off. */
-    if (msg.ephemeralDuration === null && msg.isFromMe) return
+    /** Own messages may predate the timer, and our sends echo back as old upserts carrying any one-off timer. */
+    if (msg.isFromMe && (msg.ephemeralDuration === null || msg.isOld)) return
     this.setChatTimer(room, msg.ephemeralDuration)
   }
 

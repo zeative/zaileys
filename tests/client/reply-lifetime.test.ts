@@ -113,6 +113,15 @@ describe('every send into a disappearing chat inherits its timer', () => {
     expect(optionsOf(sendMessage).ephemeralExpiration).toBeUndefined()
   })
 
+  it('does not adopt a one-off timer from the echo of its own send', async () => {
+    const { client, sendMessage } = connected()
+    learn(client, 604800)
+    /** baileys echoes our own sends as `append` upserts, which the decoder marks as old. */
+    client.emit('message', { ...msg(300), isFromMe: true, isOld: true } as MessageContext)
+    await client.send(SENDER).text('halo')
+    expect(optionsOf(sendMessage).ephemeralExpiration).toBe(604800)
+  })
+
   it('keeps the timer when the same contact posts a status update', async () => {
     const { client, sendMessage } = connected()
     learn(client, 604800)

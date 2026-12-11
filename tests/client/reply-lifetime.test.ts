@@ -248,6 +248,37 @@ describe('chat timers survive a restart through the store', () => {
     expect(client.chatTimerOf('x@s.whatsapp.net')).toBeUndefined()
   })
 
+  it('does not bring back a timer cleared while the saved timers were still loading', async () => {
+    const store = new MemoryMessageStore()
+    await store.setSessionValue('zaileys:chat-timers', 'timers', { [SENDER]: 604800 })
+    let release = (): void => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const read = store.getSessionValue.bind(store)
+    vi.spyOn(store, 'getSessionValue').mockImplementation(async (scope, key) => {
+      await gate
+      return read(scope, key)
+    })
+    const client = make(store)
+    const loading = client.loadChatTimers()
+    client.emit('message', msg())
+    release()
+    await loading
+    expect(client.chatTimerOf(SENDER)).toBeUndefined()
+  })
+
+  it('does not reload saved timers over a clear the store has not caught up with', async () => {
+    const store = new MemoryMessageStore()
+    await store.setSessionValue('zaileys:chat-timers', 'timers', { [SENDER]: 604800 })
+    const client = make(store)
+    await client.loadChatTimers()
+    expect(client.chatTimerOf(SENDER)).toBe(604800)
+    client.emit('message', msg())
+    await client.loadChatTimers()
+    expect(client.chatTimerOf(SENDER)).toBeUndefined()
+  })
+
   it('flushes a pending save when the stores close', async () => {
     const store = new MemoryMessageStore()
     const setSessionValue = vi.spyOn(store, 'setSessionValue')

@@ -235,6 +235,9 @@ interface ConnectionUpdate {
   isNewLogin?: boolean
 }
 
+/** Most chat timers kept in memory; a DM can take two, one under its PN and one under its LID. */
+const CHAT_TIMER_MAX = 500
+
 /**
  * The default auth store interpolates this straight into a path it later removes recursively, so a
  * value like `../../..` would delete arbitrary directories — reachable wherever the id comes from a
@@ -304,6 +307,9 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
   /** Each chat's disappearing timer, learned from inbound messages so outbound sends can inherit it. */
   private readonly chatExpiration = new Map<string, number>()
   private chatTimersSave: ReturnType<typeof setTimeout> | undefined
+  private chatTimersLoaded = false
+  /** Chats cleared while the saved timers load; their saved timer is older than that clear. */
+  private chatTimersClearedDuringLoad: Set<string> | undefined
   private _socket: BaileysSocket | undefined
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined
   /** Lets overlapping `disconnect()` calls, including the library's own, share one teardown. */
@@ -1144,11 +1150,13 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
   private setChatTimer(jid: string, seconds: number | null | undefined): void {
     const apply = (key: string): void => {
       if (!seconds || seconds <= 0) {
+        const cleared = this.chatTimersClearedDuringLoad
+        if (cleared !== undefined && cleared.size < CHAT_TIMER_MAX) cleared.add(key)
         if (this.chatExpiration.delete(key)) this.saveChatTimersSoon()
         return
       }
       if (this.chatExpiration.get(key) === seconds) return
-      if (this.chatExpiration.size >= 500 && !this.chatExpiration.has(key)) {
+      if (this.chatExpiration.size >= CHAT_TIMER_MAX && !this.chatExpiration.has(key)) {
         const oldest = this.chatExpiration.keys().next().value
         if (oldest !== undefined) this.chatExpiration.delete(oldest)
       }
@@ -1186,19 +1194,25 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
     }
   }
 
+  /** Once per client: after that memory is newer than the store, whose save may still trail a clear. */
   private async loadChatTimers(): Promise<void> {
-    if (!this.store.getSessionValue) return
+    if (!this.store.getSessionValue || this.chatTimersLoaded) return
+    this.chatTimersLoaded = true
+    const cleared = new Set<string>()
+    this.chatTimersClearedDuringLoad = cleared
     try {
       const saved = await this.store.getSessionValue(CHAT_TIMER_SCOPE, 'timers')
       if (!saved || typeof saved !== 'object') return
       for (const [jid, seconds] of Object.entries(saved as Record<string, unknown>)) {
-        /** A timer learned this run is newer than the saved one. */
-        if (typeof seconds === 'number' && seconds > 0 && !this.chatExpiration.has(jid)) {
+        /** A timer learned or cleared this run is newer than the saved one. */
+        if (typeof seconds === 'number' && seconds > 0 && !this.chatExpiration.has(jid) && !cleared.has(jid)) {
           this.chatExpiration.set(jid, seconds)
         }
       }
     } catch (err) {
       this.logger.warn(err, 'loading chat timers failed')
+    } finally {
+      this.chatTimersClearedDuringLoad = undefined
     }
   }
 

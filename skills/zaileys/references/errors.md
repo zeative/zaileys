@@ -198,21 +198,21 @@ Not zaileys classes — match on `message`. Connection-lifecycle failures are `Z
 
 ## Disconnect reasons
 
-`disconnect` fires with `{ reason, willReconnect }`; `reconnecting` with `{ attempt, delayMs, reason }`.
+`disconnect` fires with `{ reason, willReconnect, detail? }`; `reconnecting` with `{ attempt, delayMs, reason, detail?, networkDown? }`.
 
 | `reason` | Code | Reconnects | Stored session |
 | --- | --- | --- | --- |
-| `logged-out` | 401 | No. If the connection had opened, retried first (3 s, up to 2 in a row) because WhatsApp sends spurious 401s | Backed up, then erased — not during those retries. A real logout fails the retry before opening and erases then |
+| `logged-out` | 401 | No. If the connection had opened, retried first (3 s, up to 2 in a row) because WhatsApp sends spurious 401s | Backed up, then erased — not during those retries. A real logout fails the retry before opening and erases then. Ending a stalled outage (`reconnect.stallThreshold` failures, no open): kept once, `logout-suspected` fires, client stops; the next logout without an open erases |
 | `connection-replaced` | 440 | No (fatal) | Kept — the creds are valid and in use by another process |
 | `forbidden` | 403 | No (fatal) | Kept |
 | `bad-session` | 500 | Yes | Kept — Baileys uses 500 as a catch-all for unknown stream errors |
-| `restart-required` | 515 | Yes; expected once right after linking | Kept |
+| `restart-required` | 515 | Yes, at once the first time (even on the slow tiers); expected once right after linking | Kept |
 | `rate-limited` | 429 | Yes, after `reconnect.rateLimitedDelayMs` (300000, no backoff or jitter) | Kept |
-| `connection-closed`, `connection-lost`, `multi-device-mismatch`, `unavailable-service` | 428, 408, 411, 503 | Yes: 3 s doubling to 60 s, ±20% jitter, unlimited | Kept |
+| `connection-closed`, `connection-lost`, `multi-device-mismatch`, `unavailable-service` | 428, 408, 411, 503 | Yes: 3 s doubling to 60 s, ±20% jitter, unlimited; after 10 failures in a row 5, 15, then every 30 min, and `reconnect-stalled` fires once | Kept |
 | `unknown` | anything else | Yes; `willReconnect: false` when you called `disconnect()` | Kept |
 
 - Nothing reconnects when `reconnect.enabled` is `false`, `reconnect.maxAttempts` is used up, or `authGuard` already stopped the client.
-- `new Client()` throws `ZaileysConnectionError` `INVALID_OPTIONS` naming the option when a `reconnect` delay is negative or non-finite, or `jitterFactor` is outside 0 to 1. Delays above 2^31-1 ms (about 24.8 days) are capped there, because Node fires a longer `setTimeout` after 1 ms.
+- `new Client()` throws `ZaileysConnectionError` `INVALID_OPTIONS` naming the option when a `reconnect` delay is negative or non-finite, `jitterFactor` is outside 0 to 1, `stallThreshold` isn't a whole number of 1 or more (or `Infinity`), or `stalledDelaysMs` is empty. Delays above 2^31-1 ms (about 24.8 days) are capped there, because Node fires a longer `setTimeout` after 1 ms.
 - Erasing is `quarantineCreds()` (the file store copies `creds.json` to `creds.revoked-<timestamp>.json`) followed by clearing signal keys and credentials. The backup is best effort: signal keys are gone, so restoring it rarely revives a session.
 - `session: { clearAuthOn: [...] }` replaces the erase set (default `['logged-out']`). It doesn't change reconnecting: `clearAuthOn: ['bad-session']` erases and then reconnects into a new QR.
 - `client.logout()` always backs up and erases; `client.disconnect()` never erases.

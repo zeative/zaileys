@@ -195,6 +195,10 @@ Every field is optional. `new Client()` on its own connects to WhatsApp Web with
   Disconnect reasons allowed to delete the saved session. By default only a logout does — Zaileys backs up the credentials first. Add `'forbidden'` or `'connection-replaced'` to delete on those too. [When the saved session is deleted](/whatsapp-web#when-the-saved-session-is-deleted)
 </ParamField>
 
+<ParamField body="session.keepCredsOnStalledLogout" type="boolean" default="true">
+  When `logged-out` arrives after `reconnect.stallThreshold` failed attempts with no connection in between, back up and keep the saved session, emit `logout-suspected`, and stop instead of deleting it. The next `connect()` tries it once more; a second logout deletes it. `false` deletes it like any other logout.
+</ParamField>
+
 ### Watchdog
 
 Experimental, off by default. Reconnects a WhatsApp Web session that stays open but stops receiving: after `idleMs` with no message, receipt, notification, call, presence, or typing update from WhatsApp, Zaileys looks up your own number. If that check fails or takes longer than `probeTimeoutMs`, the logger warns `watchdog: no inbound traffic for <n> min and the probe failed; reconnecting`, and the connection closes as `connection-lost` and reconnects. The saved session is never deleted. Does nothing on the Cloud API. [Recover a session that stops receiving](/whatsapp-web#recover-a-session-that-stops-receiving)
@@ -219,9 +223,9 @@ const client = new Client({ watchdog: { idleMs: 30 * 60_000 } })
 
 ### ReconnectOptions
 
-The delay before attempt *n* is `initialDelayMs × 2^(n−1)`, randomized by ±`jitterFactor`, and never more than `maxDelayMs`. The attempt count resets after every successful connection.
+The delay before attempt *n* is `initialDelayMs × 2^(n−1)`, randomized by ±`jitterFactor`, and never more than `maxDelayMs`. After `stallThreshold` failed attempts in a row, the delays come from `stalledDelaysMs` instead, still randomized, and are not capped by `maxDelayMs`; `reconnect-stalled` fires once. The attempt count resets after every successful connection.
 
-Every delay must be a finite number of milliseconds, `0` or more, and `jitterFactor` must be between `0` and `1`; otherwise `new Client()` throws a `ZaileysConnectionError` with code `INVALID_OPTIONS` that names the option. Delays are capped at 2,147,483,647 ms (about 24.8 days), the longest wait Node's `setTimeout` honours — a larger value would otherwise fire after 1 ms and reconnect in a tight loop.
+Every delay must be a finite number of milliseconds, `0` or more, `jitterFactor` must be between `0` and `1`, `stallThreshold` a whole number of `1` or more (or `Infinity`), and `stalledDelaysMs` must list at least one delay; otherwise `new Client()` throws a `ZaileysConnectionError` with code `INVALID_OPTIONS` that names the option. Delays are capped at 2,147,483,647 ms (about 24.8 days), the longest wait Node's `setTimeout` honours — a larger value would otherwise fire after 1 ms and reconnect in a tight loop.
 
 `logged-out`, `connection-replaced`, and `forbidden` disconnects never reconnect. The one exception: a `logged-out` that arrives right after a successful connection is retried twice, 3 seconds apart, before the saved login is cleared — WhatsApp sometimes sends a false one.
 
@@ -242,6 +246,15 @@ Every delay must be a finite number of milliseconds, `0` or more, and `jitterFac
 </ParamField>
 <ParamField body="reconnect.rateLimitedDelayMs" type="number" default="300000">
   Fixed delay used instead of the doubling one when WhatsApp answers with a rate limit (HTTP 429, reason `rate-limited`). 5 minutes by default.
+</ParamField>
+<ParamField body="reconnect.stallThreshold" type="number" default="10">
+  Failed attempts in a row before the delays switch to `stalledDelaysMs` and `reconnect-stalled` fires. `Infinity` keeps the doubling delay forever.
+</ParamField>
+<ParamField body="reconnect.stalledDelaysMs" type="number[]" default="[300000, 900000, 1800000]">
+  Delays after `stallThreshold`, used in order; the last one repeats. The first `restart-required` still reconnects at once.
+</ParamField>
+<ParamField body="reconnect.networkCheck" type="boolean" default="true">
+  After a DNS or unreachable-network error (`ENOTFOUND`, `EAI_AGAIN`, `ENETUNREACH`, `ENETDOWN`, `EHOSTUNREACH`, `ECONNREFUSED`), resolve `web.whatsapp.com` before logging in again and wait another delay while it fails; `reconnecting` then has `networkDown: true`. Skipped when `baileys.agent` or `baileys.waWebSocketUrl` is set.
 </ParamField>
 
 ```ts

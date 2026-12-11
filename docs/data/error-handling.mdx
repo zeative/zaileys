@@ -200,11 +200,11 @@ The connection rows apply to WhatsApp Web; a Cloud API client has no connection 
 
 | Situation | Retried? | What happens |
 | --- | --- | --- |
-| The connection drops — network loss, a restart request from WhatsApp, the service being unavailable | Yes, with no limit by default | Waits about 3 seconds, doubling each time up to 60 seconds, give or take 20%. |
+| The connection drops — network loss, a restart request from WhatsApp, the service being unavailable | Yes, with no limit by default | Waits about 3 seconds, doubling each time up to 60 seconds, give or take 20%. After 10 failures in a row, waits 5, 15, then every 30 minutes and emits `reconnect-stalled`. |
 | WhatsApp rate-limits the connection (HTTP 429) | Yes | Waits 5 minutes before reconnecting. |
 | `bad-session` | Yes | Reconnects with the saved login. |
 | `logged-out` right after connecting | Yes, up to 2 times | Zaileys first assumes it was spurious and reconnects. A real logout clears the login on the next close. |
-| `logged-out` | No | Backs up and clears the login, then stops. Link the number again. |
+| `logged-out` | No | Backs up and clears the login, then stops. Link the number again. At the end of a stalled outage it keeps the login once and emits `logout-suspected`. |
 | `connection-replaced`, `forbidden` | No | Stops and keeps the login. Stop the other process using the session, or check the account on the phone, then start again. |
 | Nobody scans the QR or enters the pairing code | Stops after 5 QR codes or 3 pairing codes | Emits `auth-exhausted`. Call `connect()` to try again. |
 | A Cloud API request gets `429` or a `5xx` answer | Yes, up to 3 attempts | Waits 0.5 s, then 1 s. Then throws `RATE_LIMITED` or `REQUEST_FAILED`. |

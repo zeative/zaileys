@@ -215,7 +215,7 @@ To link a different number, or start clean after a problem:
 - **From code:** `await client.logout()`. The device disappears from **Linked devices** on the phone, the saved session is deleted, and the client disconnects. The next start shows a new QR code.
 - **By hand:** stop the bot and delete `.zaileys/auth/<sessionId>`.
 
-If you remove the linked device from the phone, Zaileys notices, deletes the saved session itself, and stops. Restart the bot, or call `client.connect()`, to get a new QR code.
+If you remove the linked device from the phone, Zaileys notices, deletes the saved session itself, and stops. Restart the bot, or call `client.connect()`, to get a new QR code. The one exception is a logout that ends a long outage, covered in [Disconnect reasons](#disconnect-reasons).
 
 ## Stay connected
 
@@ -227,9 +227,11 @@ flowchart TD
   fatal -->|yes| stop["Stop — only a logout<br/>deletes the session"]
   fatal -->|no| wait["Wait: 3s, 6s, 12s…<br/>up to 60s"]
   wait --> reconnect["Reconnect"]
+  reconnect -->|"10 failures in a row"| slow["Wait 5, 15, then 30 min"]
+  slow --> reconnect
 ```
 
-Each retry waits twice as long as the one before — 3 seconds, then 6, 12, 24, and so on, up to 60 seconds — with up to 20% random variation. It keeps trying until it succeeds. While it retries, the terminal shows:
+Each retry waits twice as long as the one before — 3 seconds, then 6, 12, 24, and so on, up to 60 seconds — with up to 20% random variation. After 10 failed retries in a row, it slows down to 5 minutes, then 15, then every 30 minutes, and emits `reconnect-stalled` once, so a long outage doesn't turn into hundreds of logins. It keeps trying until it succeeds. While it retries, the terminal shows:
 
 ```text
 [zaileys] Connection lost (connection-closed). Reconnecting in 3.2s (attempt 1)...
@@ -283,6 +285,15 @@ client.on('disconnect', ({ reason, willReconnect }) => {
 <ParamField body="reconnect.rateLimitedDelayMs" type="number" default="300000">
   The wait when WhatsApp says you're rate-limited — 5 minutes by default.
 </ParamField>
+<ParamField body="reconnect.stallThreshold" type="number" default="10">
+  Failed retries in a row before the waits switch to `stalledDelaysMs`. `Infinity` never slows down.
+</ParamField>
+<ParamField body="reconnect.stalledDelaysMs" type="number[]" default="[300000, 900000, 1800000]">
+  The slow waits after `stallThreshold`, used in order; the last one repeats.
+</ParamField>
+<ParamField body="reconnect.networkCheck" type="boolean" default="true">
+  After a DNS or unreachable-network error, check DNS before logging in again and wait while it fails.
+</ParamField>
 
 ### Disconnect reasons
 
@@ -290,11 +301,11 @@ The `reason` on `disconnect` and `reconnecting` is one of:
 
 | `reason` | WhatsApp code | What it means | What Zaileys does |
 | --- | --- | --- | --- |
-| `logged-out` | 401 | The device was removed from the phone, or logged out. | Backs up and deletes the session, then stops. Right after connecting it first retries up to twice, because WhatsApp sometimes sends a false logout. |
+| `logged-out` | 401 | The device was removed from the phone, or logged out. | Backs up and deletes the session, then stops. Right after connecting it first retries up to twice, because WhatsApp sometimes sends a false logout. At the end of a stalled outage it keeps the session, emits `logout-suspected` and stops; a second logout on the next `connect()` deletes it. |
 | `connection-replaced` | 440 | Another connection opened with the same session. | Stops, and keeps the session — the next start reconnects without a new QR code. |
 | `forbidden` | 403 | WhatsApp refused access to the account. | Stops, and keeps the session. |
 | `bad-session` | 500 | WhatsApp closed the connection with a generic error. | Reconnects with the saved session. |
-| `restart-required` | 515 | WhatsApp wants a fresh connection. It's normal right after you link a device. | Reconnects at once the first time, then with the usual backoff. |
+| `restart-required` | 515 | WhatsApp wants a fresh connection. It's normal right after you link a device. | Reconnects at once the first time, even after the waits slowed down, then with the usual backoff. |
 | `rate-limited` | 429 | WhatsApp is throttling this account. | Waits `rateLimitedDelayMs` (5 minutes), then reconnects. |
 | `connection-closed`, `connection-lost`, `multi-device-mismatch`, `unavailable-service` | 428, 408, 411, 503 | A network or server problem. | Reconnects with the usual waits. |
 | `unknown` | — | Any other reason, including you calling `disconnect()`. | Reconnects, unless you closed the connection yourself. |

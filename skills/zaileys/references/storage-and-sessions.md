@@ -146,7 +146,7 @@ const client = new Client({
 | --- | --- | --- |
 | `await client.disconnect()` | Kept; closes the socket, auth and message stores (owned pools/clients too) | No. `connect()` later reopens the stores |
 | `await client.logout()` | Snapshot, then erased; the device is unlinked on the phone | No |
-| `logged-out` (401) | Erased after a snapshot. If it arrives right after a successful open, zaileys first retries twice, 3 s apart, because WhatsApp sends spurious logouts | No |
+| `logged-out` (401) | Erased after a snapshot. If it arrives right after a successful open, zaileys first retries twice, 3 s apart, because WhatsApp sends spurious logouts. If it ends a stalled outage, kept once with `logout-suspected`; the next logout without an open erases | No |
 | `connection-replaced` (440) | Kept — the creds are valid and in use elsewhere | No |
 | `forbidden` (403) | Kept | No |
 | `bad-session` (500) | Kept — Baileys maps unknown stream errors to 500, so erasing here destroyed working sessions | Yes |

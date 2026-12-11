@@ -38,8 +38,10 @@ This page lists every event you can pass to `client.on()`, with the exact payloa
 | [`qr`](#qr) | A QR code is ready to scan | `{ sessionId, qrString, expiresAt }` | Yes | No |
 | [`pairing-code`](#pairing-code) | A pairing code is ready to type in | `{ sessionId, code, expiresAt }` | Yes | No |
 | [`connect`](#connect) | The client is connected | `{ sessionId, me }` | Yes | Yes |
-| [`reconnecting`](#reconnecting) | A reconnect is scheduled | `{ sessionId, attempt, delayMs, reason }` | Yes | No |
-| [`disconnect`](#disconnect) | The connection closed | `{ sessionId, reason, willReconnect }` | Yes | Yes |
+| [`reconnecting`](#reconnecting) | A reconnect is scheduled | `{ sessionId, attempt, delayMs, reason, detail?, networkDown? }` | Yes | No |
+| [`disconnect`](#disconnect) | The connection closed | `{ sessionId, reason, willReconnect, detail? }` | Yes | Yes |
+| [`reconnect-stalled`](#reconnect-stalled) | Reconnects kept failing, so the waits slowed down | `{ sessionId, attempts, sinceMs, nextDelayMs, lastError }` | Yes | No |
+| [`logout-suspected`](#logout-suspected) | A logout ended a stalled outage; the login was kept | `{ sessionId, attempts, sinceMs, detail }` | Yes | No |
 | [`auth-exhausted`](#auth-exhausted) | Too many unused QR or pairing codes | `{ sessionId, kind, attempts, max }` | Yes | No |
 | [`error`](#error) | The automatic connect at startup failed | `{ sessionId, error }` | Yes | Yes |
 | [`command-blocked`](#command-blocked) | A guard stopped a command | `{ command, reason, retryIn?, ctx }` | Yes | No |
@@ -598,6 +600,12 @@ client.on('connect', ({ sessionId, me }) => {
 <ResponseField name="reason" type="DisconnectReasonDomain">
   Why the connection dropped. See the [reasons table](#disconnect).
 </ResponseField>
+<ResponseField name="detail" type="DisconnectDetail">
+  The raw status code, error code (such as `ENOTFOUND`), a category (`network`, `server`, `session`, `unknown`), and the error message with numbers and JIDs masked.
+</ResponseField>
+<ResponseField name="networkDown" type="boolean">
+  `true` when this attempt was skipped because the DNS check failed (`reconnect.networkCheck`); no login was tried.
+</ResponseField>
 
 ```ts
 client.on('reconnecting', ({ attempt, delayMs, reason }) => {
@@ -613,6 +621,9 @@ client.on('reconnecting', ({ attempt, delayMs, reason }) => {
 <ResponseField name="willReconnect" type="boolean">
   Whether the client will reconnect on its own.
 </ResponseField>
+<ResponseField name="detail" type="DisconnectDetail">
+  The raw facts behind `reason`, as on `reconnecting`. Absent when you called `disconnect()` or `logout()`.
+</ResponseField>
 
 ```ts
 client.on('disconnect', ({ reason, willReconnect }) => {
@@ -622,7 +633,7 @@ client.on('disconnect', ({ reason, willReconnect }) => {
 
 | `reason` | WhatsApp status code | Reconnects? | Clears the login? |
 | --- | --- | --- | --- |
-| `'logged-out'` | 401 | No | Yes, after a backup |
+| `'logged-out'` | 401 | No | Yes, after a backup — unless it ends a stalled outage: then `logout-suspected` fires and the login is kept once |
 | `'forbidden'` | 403 | No | No |
 | `'connection-replaced'` | 440 | No | No |
 | `'bad-session'` | 500 | Yes | No |
@@ -635,6 +646,49 @@ client.on('disconnect', ({ reason, willReconnect }) => {
 | `'unknown'` | Anything else | Yes | No |
 
 `client.disconnect()` emits `disconnect` with `reason: 'unknown'` and `willReconnect: false`; after `client.logout()` the reason is `'logged-out'`. On the Cloud API, `disconnect` only fires when you call `client.disconnect()`. Retry timing is in [Error handling](/data/error-handling#what-zaileys-retries-for-you).
+
+### reconnect-stalled
+
+Fires once per outage, when `reconnect.stallThreshold` attempts (10 by default) failed in a row and the waits switch to `reconnect.stalledDelaysMs` (5, 15, then every 30 minutes). Alert a human: the link may need attention.
+
+<ResponseField name="attempts" type="number">
+  How many attempts failed in a row.
+</ResponseField>
+<ResponseField name="sinceMs" type="number">
+  Milliseconds since the first failure of this outage.
+</ResponseField>
+<ResponseField name="nextDelayMs" type="number">
+  The wait before the next attempt.
+</ResponseField>
+<ResponseField name="lastError" type="DisconnectDetail">
+  What the last failure looked like.
+</ResponseField>
+
+```ts
+client.on('reconnect-stalled', ({ attempts, sinceMs }) => {
+  console.error(`Still offline after ${attempts} attempts over ${Math.round(sinceMs / 60_000)} min`)
+})
+```
+
+### logout-suspected
+
+Fires when `logged-out` ends a stalled outage with no connection in between. That is more often WhatsApp reacting to the retries than someone unlinking the device, so the login is backed up and kept, and the client stops. Call `connect()` to try it once more; a real logout answers with `logged-out` again and deletes it then. Turn this off with `session.keepCredsOnStalledLogout: false`.
+
+<ResponseField name="attempts" type="number">
+  How many attempts failed before the logout.
+</ResponseField>
+<ResponseField name="sinceMs" type="number">
+  Milliseconds since the first failure of this outage.
+</ResponseField>
+<ResponseField name="detail" type="DisconnectDetail">
+  The raw facts behind the logout.
+</ResponseField>
+
+```ts
+client.on('logout-suspected', ({ attempts }) => {
+  console.error(`Logged out after ${attempts} failed reconnects; the login was kept. Check the phone, then connect() again.`)
+})
+```
 
 ### auth-exhausted
 

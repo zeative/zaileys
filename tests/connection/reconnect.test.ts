@@ -418,4 +418,17 @@ describe('createReconnectStrategy — stalled tiers', () => {
     expect(() => createReconnectStrategy({ stalledDelaysMs: [] })).toThrow(ZaileysConnectionError)
     expect(() => createReconnectStrategy({ stalledDelaysMs: [-1] })).toThrow(ZaileysConnectionError)
   })
+
+  it('throws INVALID_OPTIONS for a fractional stallThreshold instead of retrying with no delay', () => {
+    let err: unknown
+    try {
+      const s = createReconnectStrategy({ ...opts, stallThreshold: 2.5, stalledDelaysMs: [5000] })
+      for (let i = 0; i < 4; i++) expect(s.next('unknown')?.delayMs).toBeGreaterThan(0)
+    } catch (e) {
+      err = e
+    }
+    expect(err).toBeInstanceOf(ZaileysConnectionError)
+    expect((err as ZaileysConnectionError).code).toBe('INVALID_OPTIONS')
+    expect((err as Error).message).toContain('reconnect.stallThreshold')
+  })
 })

@@ -53,11 +53,12 @@ const assertJitterFactor = (value: number): number => {
   return value
 }
 
+/** A fractional threshold makes the tier index fractional, which reads no delay and retries at once. */
 const assertStallThreshold = (value: number): number => {
-  if (Number.isNaN(value) || value < 1) {
+  if (!(Number.isInteger(value) || value === Number.POSITIVE_INFINITY) || value < 1) {
     throw new ZaileysConnectionError(
       'INVALID_OPTIONS',
-      `reconnect.stallThreshold must be a number >= 1 (Infinity disables the slow tiers), got ${String(value)}`,
+      `reconnect.stallThreshold must be a whole number >= 1 (Infinity disables the slow tiers), got ${String(value)}`,
     )
   }
   return value

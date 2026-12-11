@@ -301,7 +301,7 @@ client.on('disconnect', ({ reason, willReconnect }) => {
   The wait used instead when WhatsApp rate-limits the account (`rate-limited`).
 </ParamField>
 <ParamField body="reconnect.stallThreshold" type="number" default="10">
-  Failed retries in a row before the client slows down to `stalledDelaysMs` and emits `reconnect-stalled`. `Infinity` keeps the plain backoff forever.
+  Failed retries in a row before the client slows down to `stalledDelaysMs` and emits `reconnect-stalled`. A whole number of `1` or more; anything else throws `INVALID_OPTIONS`. `Infinity` keeps the plain backoff forever.
 </ParamField>
 <ParamField body="reconnect.stalledDelaysMs" type="number[]" default="[300000, 900000, 1800000]">
   The slow retry waits after the threshold, used in order; the last one repeats.

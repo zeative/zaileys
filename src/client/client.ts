@@ -1129,7 +1129,8 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
 
   private rememberChatExpiration(msg: MessageContext): void {
     const room = msg.roomId
-    if (room === null) return
+    /** A status reports its poster as the room, but it never carries that chat's timer. */
+    if (room === null || msg.isStory) return
     /** Our own echoes may come from a send that predates the timer, so they never switch it off. */
     if (msg.ephemeralDuration === null && msg.isFromMe) return
     this.setChatTimer(room, msg.ephemeralDuration)

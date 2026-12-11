@@ -4,6 +4,7 @@ import { Client } from '../../src/client/client.js'
 import { MemoryAuthStore } from '../../src/auth/adapters/memory.js'
 import { MemoryMessageStore } from '../../src/store/adapters/memory.js'
 import type { MessageContext } from '../../src/events/context.js'
+import { decodeMessage } from '../../src/events/decoders/messages.js'
 
 const SENDER = '628111@s.whatsapp.net'
 
@@ -110,6 +111,21 @@ describe('every send into a disappearing chat inherits its timer', () => {
     client.emit('message', msg())
     await client.send(SENDER).text('halo')
     expect(optionsOf(sendMessage).ephemeralExpiration).toBeUndefined()
+  })
+
+  it('keeps the timer when the same contact posts a status update', async () => {
+    const { client, sendMessage } = connected()
+    learn(client, 604800)
+    const story = decodeMessage(
+      {
+        key: { remoteJid: 'status@broadcast', participant: SENDER, id: 'S1', fromMe: false },
+        message: { extendedTextMessage: { text: 'my story' } },
+      } as unknown as WAMessage,
+      { selfJid: 'me@s.whatsapp.net' },
+    )
+    client.emit('message', story as MessageContext)
+    await client.send(SENDER).text('halo')
+    expect(optionsOf(sendMessage).ephemeralExpiration).toBe(604800)
   })
 })
 

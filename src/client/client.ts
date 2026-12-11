@@ -1965,7 +1965,9 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
 
   /** Local network faults are re-checked with a DNS lookup first, so a dead uplink never reaches WhatsApp. */
   private async runReconnect(reason: DisconnectReasonDomain, detail: DisconnectDetail): Promise<void> {
-    const checkNetwork = this.reconnectOptions.networkCheck ?? true
+    /** Through a proxy agent or a custom socket URL, a local lookup of the WhatsApp host says nothing about the route. */
+    const directRoute = this.baileysExtra.agent === undefined && this.baileysExtra.waWebSocketUrl === undefined
+    const checkNetwork = (this.reconnectOptions.networkCheck ?? true) && directRoute
     if (checkNetwork && isLocalNetworkCode(detail.errorCode)) {
       const probe = new AbortController()
       this.networkProbe = probe

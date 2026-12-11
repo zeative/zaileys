@@ -282,4 +282,22 @@ describe('Client — reconnect escalation', () => {
     expect(probeMock).not.toHaveBeenCalled()
     await off.c.disconnect()
   })
+
+  it('keeps reconnecting through a proxy agent even when the host cannot resolve WhatsApp itself', async () => {
+    probeMock.mockResolvedValue({ category: 'network', errorCode: 'ENOTFOUND' })
+    const { c, socks } = setup({ baileys: { agent: {} as never } })
+    await start(c, socks)
+    await failLatest(socks, netErr('ECONNREFUSED'), 20)
+    expect(probeMock).not.toHaveBeenCalled()
+    await c.disconnect()
+  })
+
+  it('skips the DNS check when baileys.waWebSocketUrl points the socket at another host', async () => {
+    probeMock.mockResolvedValue({ category: 'network', errorCode: 'ENOTFOUND' })
+    const { c, socks } = setup({ baileys: { waWebSocketUrl: 'wss://relay.example.test/ws/chat' } })
+    await start(c, socks)
+    await failLatest(socks, netErr('ENOTFOUND'), 20)
+    expect(probeMock).not.toHaveBeenCalled()
+    await c.disconnect()
+  })
 })

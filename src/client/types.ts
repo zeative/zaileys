@@ -71,7 +71,8 @@ export interface ReconnectOptions {
   stalledDelaysMs?: readonly number[]
   /**
    * When the last close was a local network failure (DNS, unreachable, refused), resolve the
-   * WhatsApp host before opening a socket and skip the attempt while it fails. Default `true`.
+   * WhatsApp host before opening a socket and skip the attempt while it fails. Skipped when
+   * `baileys.agent` or `baileys.waWebSocketUrl` routes the socket elsewhere. Default `true`.
    */
   networkCheck?: boolean
 }

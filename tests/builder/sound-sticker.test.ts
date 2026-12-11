@@ -24,7 +24,8 @@ vi.mock('../../src/media/index.js', () => ({
 }))
 
 import { MessageBuilder, type BuilderSocketLike } from '../../src/builder/builder.js'
-import { installSoundStickerEncoder, STICKER_AUDIO } from '../../src/builder/content/sticker.js'
+import { attachStickerAudio } from '../../src/builder/content/sticker.js'
+import { MemoryMessageStore } from '../../src/store/adapters/memory.js'
 
 const RECIPIENT = '1@s.whatsapp.net'
 const SENT_KEY: WAMessageKey = { remoteJid: RECIPIENT, fromMe: true, id: 'MSG1' }
@@ -72,23 +73,14 @@ const field26 = (bytes: Uint8Array): Uint8Array[] => {
   return out
 }
 
-describe('sound sticker encoder', () => {
-  it('appends the audio as field 26 only when the sticker carries it', () => {
-    installSoundStickerEncoder()
-    const audio = proto.Message.AudioMessage.encode({ directPath: '/a', seconds: 2 }).finish()
+describe('attachStickerAudio', () => {
+  it('encodes the audio once as field 26 and leaves a plain sticker without it', () => {
     const plain = proto.Message.StickerMessage.encode({ directPath: '/s' }).finish()
     expect(field26(plain)).toHaveLength(0)
-    const withSound = { directPath: '/s', [STICKER_AUDIO]: audio }
-    const [carried] = field26(proto.Message.StickerMessage.encode(withSound).finish())
-    expect(proto.Message.AudioMessage.decode(carried!).directPath).toBe('/a')
-  })
-
-  it('installs once, so the field is never written twice', () => {
-    installSoundStickerEncoder()
-    installSoundStickerEncoder()
-    const audio = proto.Message.AudioMessage.encode({ directPath: '/a' }).finish()
-    const bytes = proto.Message.StickerMessage.encode({ directPath: '/s', [STICKER_AUDIO]: audio }).finish()
-    expect(field26(bytes)).toHaveLength(1)
+    const withSound = attachStickerAudio({ directPath: '/s' }, { directPath: '/a', seconds: 2 })
+    const carried = field26(proto.Message.StickerMessage.encode(withSound).finish())
+    expect(carried).toHaveLength(1)
+    expect(proto.Message.AudioMessage.decode(carried[0]!).directPath).toBe('/a')
   })
 })
 
@@ -114,6 +106,20 @@ describe('sticker({ sound })', () => {
     expect(decoded.stickerMessage).toBeTruthy()
     const raw = proto.Message.StickerMessage.encode(relayed().stickerMessage!).finish()
     expect(field26(raw)).toHaveLength(1)
+  })
+
+  it('keeps the sound on the copy the store saves, so a resend or forward from the store still plays it', async () => {
+    const { socket } = makeSocket()
+    const store = new MemoryMessageStore()
+    const saves: Promise<void>[] = []
+    const key = await MessageBuilder.create(socket, RECIPIENT, undefined, (message) => {
+      saves.push(store.saveMessage(message))
+    }).sticker(videoBuffer, { sound: true })
+    await Promise.all(saves)
+    const stored = await store.getMessage(key)
+    const decoded = proto.Message.decode(proto.Message.encode(stored!.message!).finish())
+    expect(decoded.stickerMessage?.audioMessage?.mimetype).toBe('audio/ogg; codecs=opus')
+    expect(decoded.stickerMessage?.audioMessage?.seconds).toBe(3)
   })
 
   it('takes the sound from a separate source when one is given', async () => {

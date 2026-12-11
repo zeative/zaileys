@@ -1,4 +1,4 @@
-import { proto, type AnyMessageContent } from 'baileys'
+import type { AnyMessageContent, proto } from 'baileys'
 import { Media, MimeValidator } from '../../media/index.js'
 import { ZaileysBuilderError } from '../errors.js'
 import { loadMedia } from '../media-loader.js'
@@ -20,34 +20,15 @@ export type SoundSticker = {
   isAnimated: boolean
 }
 
-/** Encoded AudioMessage carried on a StickerMessage object; baileys' proto has no field for it. */
-export const STICKER_AUDIO = Symbol('zaileys.stickerAudio')
-
-let soundEncoderInstalled = false
-
 /**
- * WhatsApp plays a sticker's sound from StickerMessage field 26 (an AudioMessage). baileys' generated
- * encoder drops unknown fields, so append it after the regular encode — only for stickers built here.
+ * WhatsApp plays a sticker's sound from StickerMessage.audioMessage (field 26). A plain field, not a
+ * hidden encoder hook, so the store's copy of the sent sticker keeps the sound for resends and forwards.
  */
-export const installSoundStickerEncoder = (): void => {
-  if (soundEncoderInstalled) return
-  soundEncoderInstalled = true
-  const encode = proto.Message.StickerMessage.encode
-  proto.Message.StickerMessage.encode = function (message, writer) {
-    const out = encode.call(this, message, writer)
-    const audio = (message as { [STICKER_AUDIO]?: Uint8Array } | null)?.[STICKER_AUDIO]
-    if (audio !== undefined) out.uint32(210).bytes(audio)
-    return out
-  }
-}
-
-/** Attaches the uploaded sound to an uploaded sticker so it encodes as field 26. */
 export const attachStickerAudio = (
   sticker: proto.Message.IStickerMessage,
   audio: proto.Message.IAudioMessage,
 ): proto.Message.IStickerMessage => {
-  installSoundStickerEncoder()
-  ;(sticker as { [STICKER_AUDIO]?: Uint8Array })[STICKER_AUDIO] = proto.Message.AudioMessage.encode(audio).finish()
+  sticker.audioMessage = audio
   return sticker
 }
 

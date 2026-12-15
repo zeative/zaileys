@@ -22,8 +22,8 @@ importers:
         specifier: ^2.2.3
         version: 2.2.3
       baileys:
-        specifier: ^7.1.1
-        version: 7.1.1(audio-decode@2.2.3)(better-sqlite3@11.10.0)(jimp@1.6.1)(sharp@0.35.5(@types/node@24.12.0))
+        specifier: 7.2.3
+        version: 7.2.3(audio-decode@2.2.3)(better-sqlite3@11.10.0)(jimp@1.6.1)(sharp@0.35.5(@types/node@24.12.0))
       convex:
         specifier: ^1.0.0
         version: 1.42.0
@@ -1845,10 +1845,6 @@ packages:
   '@wasm-audio-decoders/opus-ml@0.0.2':
     resolution: {integrity: sha512-58rWEqDGg+CKCyEeKm2KoxxSwTWtHh/NLTW9ObR4K8CGF6VwuuGudEI1CtniS/oSRmL1nJq/eh8MKARiluw4DQ==}
 
-  '@whiskeysockets/baileys-core@0.6.0':
-    resolution: {integrity: sha512-vwbKQev3e6WhUSzpCvA8oe+t1+/BQ1apWtFFVQt31NJveorjv/Fi8e03bqhTFXxgivTeUb/rBunICxBmV4Z+OQ==}
-    engines: {node: '>=20.0.0'}
-
   accepts@2.0.0:
     resolution: {integrity: sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng==}
     engines: {node: '>= 0.6'}
@@ -1920,11 +1916,15 @@ packages:
     resolution: {integrity: sha512-zJAaP9zxTcvTHRlejau3ZOY4V7SRpiByf3/dxx2uyKxxor19tpmpV2QRsTKikckwhaPmr2dVpxxMr7jOCYVp5g==}
     engines: {node: '>=6.0.0'}
 
-  baileys@7.1.1:
-    resolution: {integrity: sha512-oN/OY4A/n9Yd2LiGuOxZuI38pR8IRKmLTUY30vYclRZI/13Pf1PU6oerz/6wO7tg3ddNvEaYkFNgbF130/RKIQ==}
+  baileys-core@0.6.1:
+    resolution: {integrity: sha512-drQflkpZlOfcmvOfJLNknQFncbo5grCFRPPIk4uSD4tmZ1JSCoSeWHbbVmBNgj2ScT59YPRvC9N0xsatrqLutg==}
+    engines: {node: '>=20.0.0'}
+
+  baileys@7.2.3:
+    resolution: {integrity: sha512-tBWd54VCnOCbmkwbawb/C1jLY7ngv1+v90+QK/qOCIw/Iu0JHWNU68J6bZpBoPPt/iYYC3h4bh3tsVf6oj6oLQ==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
-      audio-decode: ^2.1.3
+      audio-decode: ^2.1.3 || ^3.0.0 || ^4.0.0
       better-sqlite3: ^11.0.0 || ^12.11.1
       jimp: ^1.6.1
       link-preview-js: ^3.0.0 || ^4.0.4
@@ -2074,10 +2074,6 @@ packages:
 
   content-type@2.0.0:
     resolution: {integrity: sha512-j/O/d7GcZCyNl7/hwZAb606rzqkyvaDctLmckbxLzHvFBzTJHuGEdodATcP3yIRoDrLHkIATJuvzbFlp/ki2cQ==}
-    engines: {node: '>=18'}
-
-  content-type@2.1.0:
-    resolution: {integrity: sha512-mj7UPXE0jaqaOsukNZRUEfEi2AcL7C/vwmwcHV0O97eO1E1pxBZuyjlZrx5seTaNBg1U6+o35wpa35Qfcc+7ag==}
     engines: {node: '>=18'}
 
   conventional-changelog-angular@8.3.0:
@@ -2331,10 +2327,6 @@ packages:
 
   file-type@21.3.3:
     resolution: {integrity: sha512-pNwbwz8c3aZ+GvbJnIsCnDjKvgCZLHxkFWLEFxU3RMa+Ey++ZSEfisvsWQMcdys6PpxQjWUOIDi1fifXsW3YRg==}
-    engines: {node: '>=20'}
-
-  file-type@21.3.4:
-    resolution: {integrity: sha512-Ievi/yy8DS3ygGvT47PjSfdFoX+2isQueoYP1cntFW1JLYAuS4GD7NUPGg4zv2iZfV52uDyk5w5Z0TdpRS6Q1g==}
     engines: {node: '>=20'}
 
   file-uri-to-path@1.0.0:
@@ -2628,8 +2620,8 @@ packages:
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
 
-  libsignal@7.0.0:
-    resolution: {integrity: sha512-AdRhIlLYwMGWog+p6bt1nbQ8eOVheyjSJXn8k0yOixq9sKHfBCg/FmMEqHe+5lvjM+IACYOtb3vJ57Fjnsb/lQ==}
+  libsignal@7.0.1:
+    resolution: {integrity: sha512-2IIW9BfGmvPvFU3nOisec2x4WU4HKkJzgceXQMGQ6OH3qBiv1vITOCTii0AAK6gEeFDrtTXPFLiNjSzdmaHB6w==}
     engines: {node: '>=20.0.0'}
 
   lightningcss-android-arm64@1.33.0:
@@ -2770,10 +2762,6 @@ packages:
     resolution: {integrity: sha512-aisnrDP4GNe06UcKFnV5bfMNPBUw4jsLGaWwWfnH3v02GnBuXX2MCVn5RbrWo0j3pczUilYblq7fQ7Nw2t5XKw==}
     engines: {node: '>= 0.8'}
 
-  media-typer@2.0.0:
-    resolution: {integrity: sha512-kOy3OxT2HH39N70UnKgu4NWDZjLOz8W/mfyvniHjRH/DrL3f2pOfvWQ4p60offbbtDAnXWp0v9LfMIqMec269Q==}
-    engines: {node: '>=18'}
-
   meow@13.2.0:
     resolution: {integrity: sha512-pxQJQzB6djGPXh08dacEloMFopsOqGVRKFPYvPOt9XDZ1HasbgDZA74CJGreSU4G3Ak7EFJGoiH2auq+yXISgA==}
     engines: {node: '>=18'}
@@ -2831,10 +2819,6 @@ packages:
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
-
-  music-metadata@11.16.1:
-    resolution: {integrity: sha512-uR/mHK6eyfl8h3jVCobF5b38Mfg1IDJMiBxIVbmm5F+G1OXEFcUpQHveO84tJBAqvY93GCRY2R4kDyx7s06Rug==}
-    engines: {node: '>=18'}
 
   mz@2.7.0:
     resolution: {integrity: sha512-z81GNO7nnYMEhrGh9LeymoE4+Yr0Wn5McHIZMK5cfQCl+NDX08sCZgUc9/6MHni9IWuFLm1Z3HTCXu2z9fN62Q==}
@@ -3174,8 +3158,8 @@ packages:
     resolution: {integrity: sha512-/FPD0nUc9jH6rfFjji9IBqOz4pcSE3CsT1m7Ep6Mdb0LxSUMj8hgl6GomOvZzpNpAqqGaXA0P3VSrZLFzIhQrw==}
     engines: {node: '>=12.0.0'}
 
-  protococktail@2.1057646942.0:
-    resolution: {integrity: sha512-nBFPhfqnjsgE9qvfo3Gj7GBm0MCSJCrQDhwmyhooLhIADJ9bIWbkm/WXOxACUh9i4Qwh2I2UYAyViVDZUT76iA==}
+  protococktail@3.1058448691.0:
+    resolution: {integrity: sha512-859rKEIiZhtSDaMdhedXumQGvFmRIjk1U03sVgGYxXV8CnMXKIJAsFAHGl1QVJXlBwrVvHujmWF1joqSNy/Ifw==}
     engines: {node: '>=20.0.0'}
 
   proxy-addr@2.0.7:
@@ -3710,9 +3694,6 @@ packages:
     resolution: {integrity: sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==}
     engines: {node: '>=8'}
     hasBin: true
-
-  win-guid@0.2.1:
-    resolution: {integrity: sha512-gEIQU4mkgl2OPeoNrWflcJFJ3Ae2BPd4eCsHHA/XikslkIVms/nHhvnvzIZV7VLmBvtFlDOzLt9rrZT+n6D67A==}
 
   wrap-ansi@7.0.0:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
@@ -5286,8 +5267,6 @@ snapshots:
     dependencies:
       '@wasm-audio-decoders/common': 9.0.7
 
-  '@whiskeysockets/baileys-core@0.6.0': {}
-
   accepts@2.0.0:
     dependencies:
       mime-types: 3.0.2
@@ -5355,18 +5334,19 @@ snapshots:
 
   await-to-js@3.0.0: {}
 
-  baileys@7.1.1(audio-decode@2.2.3)(better-sqlite3@11.10.0)(jimp@1.6.1)(sharp@0.35.5(@types/node@24.12.0)):
+  baileys-core@0.6.1: {}
+
+  baileys@7.2.3(audio-decode@2.2.3)(better-sqlite3@11.10.0)(jimp@1.6.1)(sharp@0.35.5(@types/node@24.12.0)):
     dependencies:
       '@cacheable/node-cache': 1.7.6
       '@hapi/boom': 9.1.4
-      '@whiskeysockets/baileys-core': 0.6.0
       async-mutex: 0.5.0
-      libsignal: 7.0.0
+      baileys-core: 0.6.1
+      libsignal: 7.0.1
       long: 5.3.2
       lru-cache: 11.2.7
-      music-metadata: 11.16.1
       pino: 9.14.0
-      protococktail: 2.1057646942.0
+      protococktail: 3.1058448691.0
       ws: 8.21.0
     optionalDependencies:
       audio-decode: 2.2.3
@@ -5375,7 +5355,6 @@ snapshots:
       sharp: 0.35.5(@types/node@24.12.0)
     transitivePeerDependencies:
       - bufferutil
-      - supports-color
       - utf-8-validate
 
   base64-js@0.0.8: {}
@@ -5510,8 +5489,6 @@ snapshots:
   content-type@1.0.5: {}
 
   content-type@2.0.0: {}
-
-  content-type@2.1.0: {}
 
   conventional-changelog-angular@8.3.0:
     dependencies:
@@ -5827,15 +5804,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  file-type@21.3.4:
-    dependencies:
-      '@tokenizer/inflate': 0.4.1
-      strtok3: 10.3.5
-      token-types: 6.1.2
-      uint8array-extras: 1.5.0
-    transitivePeerDependencies:
-      - supports-color
-
   file-uri-to-path@1.0.0: {}
 
   fill-range@7.1.1:
@@ -6134,9 +6102,9 @@ snapshots:
     dependencies:
       '@keyv/serialize': 1.1.1
 
-  libsignal@7.0.0:
+  libsignal@7.0.1:
     dependencies:
-      '@whiskeysockets/baileys-core': 0.6.0
+      baileys-core: 0.6.1
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -6242,8 +6210,6 @@ snapshots:
 
   media-typer@1.1.0: {}
 
-  media-typer@2.0.0: {}
-
   meow@13.2.0: {}
 
   merge-descriptors@2.0.0: {}
@@ -6287,21 +6253,6 @@ snapshots:
   mri@1.2.0: {}
 
   ms@2.1.3: {}
-
-  music-metadata@11.16.1:
-    dependencies:
-      '@borewit/text-codec': 0.2.2
-      '@tokenizer/token': 0.3.0
-      content-type: 2.1.0
-      debug: 4.4.3
-      file-type: 21.3.4
-      media-typer: 2.0.0
-      strtok3: 10.3.5
-      token-types: 6.1.2
-      uint8array-extras: 1.5.0
-      win-guid: 0.2.1
-    transitivePeerDependencies:
-      - supports-color
 
   mz@2.7.0:
     dependencies:
@@ -6606,7 +6557,7 @@ snapshots:
       '@types/node': 24.12.0
       long: 5.3.2
 
-  protococktail@2.1057646942.0:
+  protococktail@3.1058448691.0:
     dependencies:
       long: 5.3.2
       protobufjs: 7.6.5
@@ -7212,8 +7163,6 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
-
-  win-guid@0.2.1: {}
 
   wrap-ansi@7.0.0:
     dependencies:

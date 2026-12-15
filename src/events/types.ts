@@ -116,6 +116,35 @@ export interface GroupLeavePayload {
   timestamp: number
 }
 
+/** A group member switched to a new phone number (Baileys 7.2.3+). */
+export interface GroupNumberChangePayload {
+  groupId: string
+  /** The member's new identity as WhatsApp reports it. */
+  jid: string
+  phoneNumber?: string
+  lid?: string
+  username?: string
+  by?: string
+  timestamp: number
+}
+
+/** A WhatsApp Business agent was added, renamed or removed (Baileys 7.2.2+). */
+export interface AgentUpdatePayload {
+  id: string
+  name: string
+  deviceId: number
+  deleted: boolean
+  removed: boolean
+  isMe: boolean
+}
+
+/** A WhatsApp Business chat was assigned to an agent, or unassigned (Baileys 7.2.2+). */
+export interface ChatAssignmentPayload {
+  jid: string
+  /** `null` when the chat no longer has an agent. */
+  agentId: string | null
+}
+
 export interface MemberTagPayload {
   groupId: string
   participant: string
@@ -202,6 +231,9 @@ export type InboundEventMap = {
   'group-join': GroupJoinPayload
   'group-leave': GroupLeavePayload
   'member-tag': MemberTagPayload
+  'group-number-change': GroupNumberChangePayload
+  'agent-update': AgentUpdatePayload
+  'chat-assignment': ChatAssignmentPayload
   'call-incoming': Extract<CallPayload, { kind: 'incoming' }>
   'call-ended': Extract<CallPayload, { kind: 'ended' }>
   'history-sync': HistorySyncPayload

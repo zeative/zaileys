@@ -1,6 +1,7 @@
 import type {
   GroupJoinPayload,
   GroupLeavePayload,
+  GroupNumberChangePayload,
   GroupParticipantInfo,
   GroupUpdatePayload,
   MemberTagPayload,
@@ -121,4 +122,21 @@ export const decodeGroupLeave = (item: GroupParticipantsUpdate): GroupLeavePaylo
   }
   if (isNonEmpty(item.author)) payload.by = item.author
   return payload
+}
+
+/** Baileys reports a number change as action `modify`, one entry per changed member. */
+export const decodeGroupNumberChange = (item: GroupParticipantsUpdate): GroupNumberChangePayload[] => {
+  if (!isNonEmpty(item?.id) || item.action !== 'modify' || !Array.isArray(item.participants)) return []
+  const groupId = item.id
+  const timestamp = Date.now()
+  return item.participants
+    .filter((p): p is RawGroupParticipant => isNonEmpty(p?.id))
+    .map((p) => {
+      const payload: GroupNumberChangePayload = { groupId, jid: p.id, timestamp }
+      if (isNonEmpty(p.phoneNumber ?? p.pn)) payload.phoneNumber = (p.phoneNumber ?? p.pn) as string
+      if (isNonEmpty(p.lid)) payload.lid = p.lid
+      if (isNonEmpty(p.username)) payload.username = p.username
+      if (isNonEmpty(item.author)) payload.by = item.author
+      return payload
+    })
 }

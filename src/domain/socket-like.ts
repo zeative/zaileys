@@ -1,9 +1,14 @@
 import type {
+  BusinessAgent,
   ChatModification,
+  GroupCreateOptions,
   GroupMetadata,
   NewsletterMetadata,
   ParticipantAction,
+  SendGroupHistoryOptions,
+  SendGroupHistoryResult,
   WAMediaUpload,
+  WAMessage,
   WAMessageKey,
   WAPrivacyCallValue,
   WAPrivacyGroupAddValue,
@@ -14,7 +19,7 @@ import type {
 import type { LinkedGroup } from './types.js'
 
 export interface DomainSocketLike {
-  groupCreate(subject: string, participants: string[]): Promise<GroupMetadata>
+  groupCreate(subject: string, participants: string[], options?: GroupCreateOptions): Promise<GroupMetadata>
   groupParticipantsUpdate(
     jid: string,
     participants: string[],
@@ -43,6 +48,14 @@ export interface DomainSocketLike {
   ): Promise<{ status: string; jid: string }[]>
   groupJoinApprovalMode(jid: string, mode: 'on' | 'off'): Promise<void>
   groupMemberAddMode(jid: string, mode: 'admin_add' | 'all_member_add'): Promise<void>
+  groupMemberShareHistoryMode(jid: string, mode: 'admin_share' | 'all_member_share'): Promise<void>
+  sendGroupHistory(
+    groupJid: string,
+    receivers: string[],
+    messages: WAMessage[],
+    options?: SendGroupHistoryOptions,
+  ): Promise<SendGroupHistoryResult>
+  importGroupHistoryBundle(message: WAMessage): Promise<WAMessage[]>
 
   onWhatsApp(...jids: string[]): Promise<Array<{ jid: string; exists: boolean; lid?: string }> | undefined>
   addOrEditContact(jid: string, contact: { firstName?: string; lastName?: string; fullName?: string }): Promise<unknown>
@@ -55,6 +68,11 @@ export interface DomainSocketLike {
   productCreate(create: Record<string, unknown>): Promise<unknown>
   productUpdate(productId: string, update: Record<string, unknown>): Promise<unknown>
   productDelete(productIds: string[]): Promise<{ deleted: number }>
+  getAgents(): Promise<BusinessAgent[]>
+  getChatAssignment(jid: string): Promise<BusinessAgent | undefined>
+  getAssignedChats(agent: string | BusinessAgent): Promise<string[]>
+  assignChat(jid: string, agent: string | BusinessAgent): Promise<void>
+  unassignChat(jid: string): Promise<void>
 
   updateLastSeenPrivacy(value: WAPrivacyValue): Promise<void>
   updateOnlinePrivacy(value: WAPrivacyOnlineValue): Promise<void>

@@ -4,6 +4,7 @@ export type DomainErrorCode =
   | 'NEWSLETTER_NOT_FOUND'
   | 'INVALID_PARTICIPANT'
   | 'OPERATION_FAILED'
+  | 'FEATURE_UNAVAILABLE'
 
 export class ZaileysDomainError extends Error {
   readonly code: DomainErrorCode

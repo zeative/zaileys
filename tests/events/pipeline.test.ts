@@ -765,3 +765,26 @@ describe('attachInboundPipeline — Task 2 wiring (roomNameCache + citation + re
     expect(seen).not.toHaveBeenCalled()
   })
 })
+
+describe('attachInboundPipeline — Baileys 7.2.x events', () => {
+  it('emits group-number-change on modify action', () => {
+    const { client, socket } = setup()
+    const seen = vi.fn()
+    client.on('group-number-change', seen)
+    socket.triggerGroupParticipants({ id: GROUP, participants: [{ id: '111@lid', phoneNumber: '62811@s.whatsapp.net' }], action: 'modify' })
+    expect(seen).toHaveBeenCalledTimes(1)
+    expect(seen.mock.calls[0]?.[0]).toMatchObject({ groupId: GROUP, jid: '111@lid', phoneNumber: '62811@s.whatsapp.net' })
+  })
+
+  it('emits agent-update and chat-assignment', () => {
+    const { client, socket } = setup()
+    const agents = vi.fn()
+    const assignments = vi.fn()
+    client.on('agent-update', agents)
+    client.on('chat-assignment', assignments)
+    socket.ev.emit('agent.update', { id: 'agent-1', name: 'Rina', deviceId: 2 })
+    socket.ev.emit('chat-assignment.update', { jid: 'c@s.whatsapp.net', agentId: '' })
+    expect(agents.mock.calls[0]?.[0]).toMatchObject({ id: 'agent-1', name: 'Rina', deviceId: 2 })
+    expect(assignments.mock.calls[0]?.[0]).toEqual({ jid: 'c@s.whatsapp.net', agentId: null })
+  })
+})

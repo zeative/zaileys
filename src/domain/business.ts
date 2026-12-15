@@ -1,3 +1,4 @@
+import type { BusinessAgent } from 'baileys'
 import { ZaileysDomainError } from './errors.js'
 import type { DomainSocketLike } from './socket-like.js'
 
@@ -38,5 +39,28 @@ export class BusinessModule {
 
   async deleteProduct(...productIds: string[]): Promise<{ deleted: number }> {
     return this.requireSocket().productDelete(productIds)
+  }
+
+  /** Devices that can take WhatsApp Business chats (Baileys 7.2.2+). */
+  async agents(): Promise<BusinessAgent[]> {
+    return this.requireSocket().getAgents()
+  }
+
+  /** The agent a chat is assigned to, or `undefined` when nobody owns it. */
+  async chatAssignment(jid: string): Promise<BusinessAgent | undefined> {
+    return this.requireSocket().getChatAssignment(jid)
+  }
+
+  /** Chats assigned to an agent (pass the agent id or the object from `agents()`). */
+  async assignedChats(agent: string | BusinessAgent): Promise<string[]> {
+    return this.requireSocket().getAssignedChats(agent)
+  }
+
+  async assignChat(jid: string, agent: string | BusinessAgent): Promise<void> {
+    await this.requireSocket().assignChat(jid, agent)
+  }
+
+  async unassignChat(jid: string): Promise<void> {
+    await this.requireSocket().unassignChat(jid)
   }
 }

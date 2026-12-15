@@ -13,7 +13,7 @@ import {
   type MessageContext,
 } from '../context.js'
 import type { MediaKind, SenderInfo } from '../types.js'
-import { createDownloadFn, createStreamFn, type DownloadLogger } from './_media-download.js'
+import { createDownloadFn, createStreamFn, type DownloadLogger, type DownloadOptions } from './_media-download.js'
 import {
   asRecord,
   extractMentions,
@@ -33,6 +33,8 @@ export interface DecodeContext {
   /** WhatsApp replays a reconnect's backlog as `append`; live traffic arrives as `notify`. */
   isOld?: boolean
   logger?: DownloadLogger
+  /** Agent for media downloads; the client passes the socket's `fetchAgent`. */
+  mediaAgent?: DownloadOptions['agent']
   channelId?: string
   receiverId?: string
   prefixes?: string[]
@@ -830,8 +832,9 @@ const buildMediaAttachment = (
   const norm = unwrappedMessage(msg)
   const node = mediaNodeOf(norm, kind)
   if (node === null) return null
-  const bufferFn = createDownloadFn(norm, kind, ctx.logger)
-  const streamFn = createStreamFn(norm, kind, ctx.logger)
+  const downloadOpts = ctx.mediaAgent !== undefined ? { agent: ctx.mediaAgent } : undefined
+  const bufferFn = createDownloadFn(norm, kind, ctx.logger, downloadOpts)
+  const streamFn = createStreamFn(norm, kind, ctx.logger, downloadOpts)
   return {
     type: kind,
     mimetype: typeof node.mimetype === 'string' ? node.mimetype : null,

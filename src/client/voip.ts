@@ -5,7 +5,7 @@ import { ZaileysDomainError } from '../domain/errors.js'
  * `import('baileys-voip').CallManager` for the full typed surface.
  */
 export interface VoipCallManager {
-  on(event: string, listener: (...args: any[]) => void): unknown
+  on(event: string, listener: (...args: never[]) => void): unknown
   place(jid: string, options?: { video?: boolean } & Record<string, unknown>): Promise<unknown>
   placeGroupCall(targets: string[] | string, options?: Record<string, unknown>): Promise<unknown>
   createCallLink(media?: unknown): Promise<unknown>

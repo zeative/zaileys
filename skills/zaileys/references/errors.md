@@ -121,6 +121,7 @@ Thrown before any request — on property access for modules (`client.group`), a
 | `OPERATION_FAILED` | `invite code unavailable` (bot isn't admin), `invite acceptance failed`, `message key is missing remoteJid` | Make the bot a group admin; check the invite is still valid. |
 | `GROUP_NOT_FOUND` | Declared, never thrown | A missing group surfaces as Baileys' error (`item-not-found`, `forbidden`) passed through unwrapped. |
 | `INVALID_PARTICIPANT` | Declared, never thrown | Participant failures come back per member in the Baileys result or as Baileys' error. |
+| `FEATURE_UNAVAILABLE` | `client.calls() needs the optional baileys-voip package …` with the install command | `pnpm add baileys-voip node-datachannel`, then call `client.calls()` again. |
 
 ## ZaileysAutomationError
 

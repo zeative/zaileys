@@ -2,7 +2,7 @@
 title: "Error code lookup"
 description: "Every error code Zaileys and the Cloud API can hand you, one entry each: what it means, what to do, and where the full explanation lives."
 icon: "text-search"
-keywords: ["error code", "error codes", "lookup", "SEND_FAILED", "STORE_NOT_AVAILABLE", "UNSUPPORTED_ON_CLOUD", "MEDIA_LOAD_FAILED", "INVALID_OPTIONS", "ZaileysConnectionError", "CONNECTION_CLOSED", "CONNECT_ABORTED", "CREDS_READ_FAILED", "SESSION_PROTECTED", "EMPTY_CONTENT", "NOT_CONNECTED", "NOT_IMPLEMENTED", "RATE_LIMITED", "REQUEST_FAILED", "HANDLER_ERROR", "MIDDLEWARE_ERROR", "ASK_TIMEOUT", "ASK_CANCELLED", "SCHEDULE_INVALID", "STORE_CONNECTION_FAILED", "131047", "132000", "133010", "130429", "131056", "190", "graph error", "meta error code", "what does this error mean"]
+keywords: ["error code", "error codes", "lookup", "SEND_FAILED", "STORE_NOT_AVAILABLE", "UNSUPPORTED_ON_CLOUD", "MEDIA_LOAD_FAILED", "INVALID_OPTIONS", "ZaileysConnectionError", "CONNECTION_CLOSED", "CONNECT_ABORTED", "CREDS_READ_FAILED", "SESSION_PROTECTED", "EMPTY_CONTENT", "NOT_CONNECTED", "NOT_IMPLEMENTED", "FEATURE_UNAVAILABLE", "RATE_LIMITED", "REQUEST_FAILED", "HANDLER_ERROR", "MIDDLEWARE_ERROR", "ASK_TIMEOUT", "ASK_CANCELLED", "SCHEDULE_INVALID", "STORE_CONNECTION_FAILED", "131047", "132000", "133010", "130429", "131056", "190", "graph error", "meta error code", "what does this error mean"]
 ---
 
 You have a code and you want the answer, not a tour. Every code is its own entry below, so you can link straight to one.
@@ -29,7 +29,7 @@ Each code belongs to an error class, and the class tells you where it came from.
 | `ZaileysProviderError` | [`UNSUPPORTED_ON_CLOUD`](#unsupported_on_cloud) |
 | `ZaileysConnectionError` | [`CONNECTION_CLOSED`](#connection_closed) · [`CONNECT_ABORTED`](#connect_aborted) · [`CREDS_READ_FAILED`](#creds_read_failed) · [`INVALID_OPTIONS`](#invalid_options) · [`INVALID_STATE`](#invalid_state) · [`PAIRING_FAILED`](#pairing_failed) · [`SESSION_PROTECTED`](#session_protected) · [`STORE_NOT_REOPENABLE`](#store_not_reopenable) |
 | `ZaileysCommandError` | [`ASK_CANCELLED`](#ask_cancelled) · [`ASK_LIMIT`](#ask_limit) · [`ASK_TIMEOUT`](#ask_timeout) · [`DUPLICATE_COMMAND`](#duplicate_command) · [`HANDLER_ERROR`](#handler_error) · [`INVALID_COMMAND_NAME`](#invalid_command_name) · [`INVALID_OPTIONS`](#invalid_options) · [`MIDDLEWARE_ERROR`](#middleware_error) · [`NOT_CONNECTED`](#not_connected) · [`NO_SENT_MESSAGE`](#no_sent_message) |
-| `ZaileysDomainError` | [`GROUP_NOT_FOUND`](#group_not_found) · [`INVALID_PARTICIPANT`](#invalid_participant) · [`NEWSLETTER_NOT_FOUND`](#newsletter_not_found) · [`NOT_CONNECTED`](#not_connected) · [`OPERATION_FAILED`](#operation_failed) |
+| `ZaileysDomainError` | [`FEATURE_UNAVAILABLE`](#feature_unavailable) · [`GROUP_NOT_FOUND`](#group_not_found) · [`INVALID_PARTICIPANT`](#invalid_participant) · [`NEWSLETTER_NOT_FOUND`](#newsletter_not_found) · [`NOT_CONNECTED`](#not_connected) · [`OPERATION_FAILED`](#operation_failed) |
 | `ZaileysAutomationError` | [`NOT_CONNECTED`](#not_connected) · [`PRESENCE_FAILED`](#presence_failed) · [`QUEUE_FULL`](#queue_full) · [`QUEUE_TIMEOUT`](#queue_timeout) · [`RATE_LIMIT_INVALID`](#rate_limit_invalid) · [`SCHEDULE_INVALID`](#schedule_invalid) · [`STORE_UNAVAILABLE`](#store_unavailable) · [`TASK_FAILED`](#task_failed) |
 | `ZaileysStoreError` | [`STORE_CLOSED`](#store_closed) · [`STORE_CONNECTION_FAILED`](#store_connection_failed) · [`STORE_CORRUPTED`](#store_corrupted) · [`STORE_INVALID_INPUT`](#store_invalid_input) · [`STORE_NOT_AVAILABLE`](#store_not_available) · [`STORE_READ_FAILED`](#store_read_failed) · [`STORE_VALUE_TOO_LARGE`](#store_value_too_large) · [`STORE_WRITE_FAILED`](#store_write_failed) |
 
@@ -92,6 +92,12 @@ Each code belongs to an error class, and the class tells you where it came from.
 `ZaileysBuilderError`. The message had nothing in it — no content method was called before `await`, or the text was an empty string.
 
 **Do this:** check the value isn't empty before you send it, and make sure a content method runs before the `await`. [Text & replies](/messaging/text)
+
+### FEATURE_UNAVAILABLE
+
+`ZaileysDomainError`. A feature needs an optional package that isn't installed. Today that's `client.calls()`, which needs `baileys-voip` and `node-datachannel`.
+
+**Do this:** run the install command in the error message (`pnpm add baileys-voip node-datachannel`) and restart the bot. [Voice & video calls](/chats/calls)
 
 ### GROUP_NOT_FOUND
 

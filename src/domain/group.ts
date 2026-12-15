@@ -1,6 +1,7 @@
 import { LRUCache } from 'lru-cache'
 import type { OperationGuard } from '../automation/operation-guard.js'
 import { ZaileysDomainError } from './errors.js'
+import type { SendGroupHistoryOptions, SendGroupHistoryResult, WAMessage } from 'baileys'
 import type { DomainSocketLike } from './socket-like.js'
 import type { GroupMetadata, ParticipantUpdateResult } from './types.js'
 
@@ -48,8 +49,16 @@ export class GroupModule {
     return this.guard ? this.guard.run(category, op) : op()
   }
 
-  async create(subject: string, participants: string[]): Promise<GroupMetadata> {
-    return this.run('group.create', () => this.requireSocket().groupCreate(subject, participants))
+  async create(
+    subject: string,
+    participants: string[],
+    opts: { shareHistory?: 'admins' | 'all' } = {},
+  ): Promise<GroupMetadata> {
+    const options =
+      opts.shareHistory === undefined ? undefined : { memberShareGroupHistoryMode: toShareMode(opts.shareHistory) }
+    return this.run('group.create', () =>
+      options ? this.requireSocket().groupCreate(subject, participants, options) : this.requireSocket().groupCreate(subject, participants),
+    )
   }
 
   async addMember(groupId: string, jids: string[]): Promise<ParticipantUpdateResult[]> {
@@ -204,4 +213,29 @@ export class GroupModule {
   async memberAddMode(groupId: string, adminsOnly: boolean): Promise<void> {
     await this.requireSocket().groupMemberAddMode(groupId, adminsOnly ? 'admin_add' : 'all_member_add')
   }
+
+  /** Who may share recent group history with new members (Baileys 7.2.0+). */
+  async shareHistoryMode(groupId: string, who: 'admins' | 'all'): Promise<void> {
+    await this.requireSocket().groupMemberShareHistoryMode(groupId, toShareMode(who))
+    this.invalidateMetadata(groupId)
+  }
+
+  /** Send up to 100 recent messages (max 30 days) of a group to new members. */
+  async shareHistory(
+    groupId: string,
+    receivers: string[],
+    messages: WAMessage[],
+    opts?: SendGroupHistoryOptions,
+  ): Promise<SendGroupHistoryResult> {
+    return this.requireSocket().sendGroupHistory(groupId, receivers, messages, opts)
+  }
+
+  /** Unpack a received group-history bundle into its messages. */
+  async importHistory(bundle: WAMessage): Promise<WAMessage[]> {
+    return this.requireSocket().importGroupHistoryBundle(bundle)
+  }
+}
+
+function toShareMode(who: 'admins' | 'all'): 'admin_share' | 'all_member_share' {
+  return who === 'admins' ? 'admin_share' : 'all_member_share'
 }

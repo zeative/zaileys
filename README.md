@@ -56,6 +56,8 @@
 
 ## What's new
 
+**v4.24** — Baileys `7.2.3`, which fixes a critical security advisory (GHSA-gr39-hf76-ppfv). New: answer and place voice and video calls with `client.calls()` (optional `baileys-voip`), WhatsApp Business agents and chat assignment (`client.business.agents()`, `assignChat()`, `agent-update`, `chat-assignment`), group history sharing (`group.shareHistory()`, `shareHistoryMode()`, `importHistory()`), the `group-number-change` event, and media downloads through your proxy `fetchAgent`. Automatic fixes: resumable pairing codes, custom browser names with pairing codes, albums in groups, product edits that no longer time out. See the [changelog](https://zaileys.kejaa.id/releases/changelog).
+
 **v4.23** — Baileys `7.1.1` stable: fewer needless disconnects (one bad stanza no longer closes the socket, the 405 reconnect loop is fixed), channel images and voice notes no longer arrive gray, and the 7.0.2 security fixes. Custom message stores must keep `key.fromMe`; see [check before upgrading](https://zaileys.kejaa.id/releases/changelog).
 
 **v4.20** — conversations and per-user state, built in:
@@ -164,7 +166,7 @@ Upgrading from the four earlier skills (`zaileys-assist`, `-scaffold`, `-debug`,
 - **Safe by default** — broadcasts are evenly paced, each sender is limited to 20 commands a minute, the default message store is capped, and reconnects back off — so a busy or abused bot keeps running on a small server.
 - **Lightweight** — nine runtime dependencies, and importing Zaileys adds only about 13 ms on top of Baileys itself.
 - **Runs everywhere** — dual ESM/CJS with `.d.ts` + `.d.cts` types; verified on Node, Bun, Deno, and Termux.
-- **Modern foundation** — Baileys `7.1.1` (stable; includes the CVE-2026-48063 spoofing patch and the 7.0.2 security hardening), built and type-checked with the native (Go) TypeScript 7 compiler.
+- **Modern foundation** — Baileys `7.2.3` (stable; includes the CVE-2026-48063 spoofing patch, the 7.0.2 security hardening, and the GHSA-gr39-hf76-ppfv fix), built and type-checked with the native (Go) TypeScript 7 compiler.
 
 ## Install
 

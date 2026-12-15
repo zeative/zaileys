@@ -12,12 +12,14 @@ import {
 import {
   decodeGroupJoin,
   decodeGroupLeave,
+  decodeGroupNumberChange,
   decodeGroupUpdate,
   decodeMemberTag,
   type GroupMetadataUpdate,
   type GroupParticipantsUpdate,
   type MemberTagUpdate,
 } from './decoders/groups.js'
+import { decodeAgentUpdate, decodeChatAssignment } from './decoders/business.js'
 import {
   decodeButtonClick,
   decodeListSelect,
@@ -67,6 +69,7 @@ export interface InboundPipelineContext {
   selfLid?: string
   selfName?: string
   logger?: Logger
+  mediaAgent?: DecodeContext['mediaAgent']
   channelId?: string
   receiverId?: string
   prefixes?: string[]
@@ -163,6 +166,7 @@ export function attachInboundPipeline(
     ...(ctx.selfName != null ? { selfName: ctx.selfName } : {}),
     receiverId: ctx.receiverId ?? ctx.selfJid,
     ...(ctx.logger != null ? { logger: ctx.logger } : {}),
+    ...(ctx.mediaAgent != null ? { mediaAgent: ctx.mediaAgent } : {}),
     ...(ctx.channelId != null ? { channelId: ctx.channelId } : {}),
     ...(ctx.prefixes != null ? { prefixes: ctx.prefixes } : {}),
     ...(ctx.citationConfig != null ? { citationConfig: ctx.citationConfig } : {}),
@@ -428,6 +432,17 @@ export function attachInboundPipeline(
     const item = raw as GroupParticipantsUpdate
     tryEmit(() => decodeGroupJoin(item), (p) => client.emit('group-join', p))
     tryEmit(() => decodeGroupLeave(item), (p) => client.emit('group-leave', p))
+    tryEmit(() => decodeGroupNumberChange(item), (list) => {
+      for (const p of list) client.emit('group-number-change', p)
+    })
+  })
+
+  subscribe('agent.update', (raw) => {
+    tryEmit(() => decodeAgentUpdate(raw), (p) => client.emit('agent-update', p))
+  })
+
+  subscribe('chat-assignment.update', (raw) => {
+    tryEmit(() => decodeChatAssignment(raw), (p) => client.emit('chat-assignment', p))
   })
 
   subscribe('group.member-tag.update', (raw) => {

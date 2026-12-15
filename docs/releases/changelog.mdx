@@ -7,6 +7,33 @@ keywords: ["changelog", "release notes", "what's new", "versions", "breaking cha
 
 Every v4 release listed in the project's changelog, newest first. Releases without an entry aren't shown. Upgrading from v3? Start with [Migrating from v3](/releases/migration).
 
+<Update label="v4.24.0">
+  **Security**
+
+  - Built on Baileys `7.2.3` (was `7.1.1`), which fixes the critical advisory [GHSA-gr39-hf76-ppfv](https://github.com/WhiskeySockets/Baileys/security/advisories). Upgrade every bot. Baileys is now pinned to that exact version.
+
+  **Added**
+
+  - Voice and video calls: `client.calls()` answers, places, and joins calls, including group calls and call links. Needs the optional `baileys-voip` and `node-datachannel` packages; without them it throws `FEATURE_UNAVAILABLE` with the install command. [Voice & video calls](/chats/calls)
+  - WhatsApp Business agents: `client.business.agents()`, `assignChat()`, `unassignChat()`, `chatAssignment()`, `assignedChats()`, with the `agent-update` and `chat-assignment` events. [Assign chats to agents](/data/business#assign-chats-to-agents)
+  - Group history: `client.group.create(subject, members, { shareHistory })`, `shareHistoryMode()`, `shareHistory()`, and `importHistory()`. Set `baileys: { autoImportGroupHistory: true }` to import shared history automatically. [Share recent messages](/groups/groups#share-recent-messages-with-new-members)
+  - `group-number-change` event: a member changed their phone number or username.
+  - Media downloads use `baileys.fetchAgent`, so bots behind a proxy can download media. [Send media through a proxy](/concepts/configuration#send-media-through-a-proxy)
+
+  **Changed (automatic, no code needed)**
+
+  - An interrupted pairing-code login can be resumed, and pairing codes accept a custom `baileys.browser` name.
+  - Albums sent to groups arrive as albums again, and legacy buttons and lists render on Android.
+  - Creating, editing, and deleting catalog products no longer times out, and catalogs load again.
+  - A message reaches the contact even when some of your own devices can't be encrypted for, and retries respect `maxMsgRetryCount`.
+  - Channel reactions, replies, and link previews, status reactions, profile "About" reads and writes, and disappearing-message timers use the new WhatsApp paths.
+  - `music-metadata` is no longer installed.
+
+  **Not exposed yet**
+
+  - Messages from Restricted chats arrive from Baileys as a placeholder with the reason. Zaileys doesn't decode placeholder messages, so they show up only on raw `client.socket.ev` events.
+</Update>
+
 <Update label="v4.23.0">
   **Check before upgrading**
 

@@ -455,7 +455,7 @@ const client = new Client({
 })
 ```
 
-`autoRejectCall: true` is the short form for rejecting every call. This is WhatsApp Web only — the Cloud API has no calls.
+`autoRejectCall: true` is the short form for rejecting every call. This is WhatsApp Web only — the Cloud API has no calls. To answer calls instead, leave this off and use [`client.calls()`](/chats/calls).
 
 <ParamField body="autoRejectCall.enabled" type="boolean" default="false">
   Reject incoming calls.
@@ -624,6 +624,32 @@ const client = new Client({
 <Warning>
   This is an escape hatch. Settings you pass here aren't covered by Zaileys' tests, and some can break login or message handling.
 </Warning>
+
+### Send media through a proxy
+
+`fetchAgent` routes WhatsApp traffic through a proxy. Since 4.24, media downloads (`ctx.media()` and friends) use the same agent, so a bot behind a proxy can download images and voice notes too.
+
+{/* snippet-check: skip — https-proxy-agent is a third-party package the docs don't install */}
+```ts
+import { Client } from 'zaileys'
+import { HttpsProxyAgent } from 'https-proxy-agent'
+
+const client = new Client({
+  baileys: { fetchAgent: new HttpsProxyAgent('http://proxy.local:8080') },
+})
+```
+
+### Name the linked device
+
+`browser` sets the name shown under **Linked devices** on the phone. Since Baileys 7.2.2 it also works with [pairing-code login](#log-in-with-a-pairing-code).
+
+```ts
+import { Client } from 'zaileys'
+
+const client = new Client({
+  baileys: { browser: ['Shop Bot', 'Chrome', '1.0.0'] },
+})
+```
 
 ## Every option at a glance
 

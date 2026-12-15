@@ -73,6 +73,9 @@ The group appears in each member's chat list. The bot's number is its creator an
 <ParamField body="participants" type="string[]" required>
   People to add straight away, as JIDs like `6281234567890@s.whatsapp.net`.
 </ParamField>
+<ParamField body="options.shareHistory" type="'admins' | 'all'">
+  Who may share recent messages with new members. Leave it out to keep WhatsApp's default. See [Share recent messages with new members](#share-recent-messages-with-new-members).
+</ParamField>
 
 It resolves to the new group's details — the same shape as [`metadata()`](#read-a-groups-details). Some people can't be added directly because of their privacy settings. Check `group.participants` to see who got in, and send the rest an [invite link](/groups/invites).
 
@@ -315,6 +318,34 @@ await client.group.toggleEphemeral(groupId, 0)      // off
 </ParamField>
 
 Messages sent before you turn it on don't disappear.
+
+## Share recent messages with new members
+
+WhatsApp lets members pass up to 100 recent messages (from the last 30 days) to people who just joined. Added in Zaileys 4.24 (Baileys 7.2.0).
+
+```ts
+import type { WAMessage } from 'baileys'
+
+declare const recentMessages: WAMessage[] // for example, loaded from your message store
+const groupId = '120363041234567890@g.us'
+
+// Who may share history: 'admins' or 'all'
+await client.group.shareHistoryMode(groupId, 'admins')
+
+// Send recent messages you kept (for example from your message store) to new members
+const result = await client.group.shareHistory(groupId, ['6281234567890@s.whatsapp.net'], recentMessages)
+console.log(result.bundle.key.id)
+```
+
+`recentMessages` are raw `WAMessage` objects. Pass `{ limit, sendNotice }` as a fourth argument to cap the bundle or skip the "history shared" notice in the group.
+
+When someone shares history with the bot, the bundle arrives as a message. Import it with `client.group.importHistory(bundle)`, which returns the messages inside. To import every bundle automatically, set the Baileys option:
+
+```ts
+import { Client } from 'zaileys'
+
+const client = new Client({ baileys: { autoImportGroupHistory: true } })
+```
 
 ## Leave a group
 

@@ -1,13 +1,16 @@
 export * from './guards.js'
 export type {
+  AgentUpdatePayload,
   ButtonClickPayload,
   CallBase,
   CallerInfo,
   CallPayload,
+  ChatAssignmentPayload,
   DeletePayload,
   EditPayload,
   GroupJoinPayload,
   GroupLeavePayload,
+  GroupNumberChangePayload,
   GroupParticipantInfo,
   GroupUpdatePayload,
   HistorySyncPayload,

@@ -1,5 +1,22 @@
 # zaileys
 
+## 4.24.0
+
+### Minor Changes
+
+- **security:** upgrade Baileys from `7.1.1` to `7.2.3` (pinned exactly), fixing the critical advisory GHSA-gr39-hf76-ppfv.
+- add `client.calls()`: voice and video calls (answer, place, group calls, call links) through the optional `baileys-voip` + `node-datachannel` peers. Missing peers throw `ZaileysDomainError('FEATURE_UNAVAILABLE')` with the install command. The manager is destroyed on disconnect/reconnect. Exported types `VoipCallManager`, `VoipModule`.
+- add WhatsApp Business agents and chat assignment: `business.agents()`, `chatAssignment(jid)`, `assignedChats(agent)`, `assignChat(jid, agent)`, `unassignChat(jid)`; events `agent-update` and `chat-assignment` (`agentId: null` when unassigned).
+- add group history: `group.create(subject, participants, { shareHistory: 'admins' | 'all' })` (old two-argument call unchanged), `group.shareHistoryMode(groupId, who)`, `group.shareHistory(groupId, receivers, messages, opts?)`, `group.importHistory(bundle)`. `baileys.autoImportGroupHistory` passes through.
+- add `group-number-change` event (Baileys `group-participants.update` with action `modify`).
+- media downloads use `baileys.fetchAgent` when set.
+- new error code `FEATURE_UNAVAILABLE`.
+
+### Automatic fixes from Baileys 7.2.0–7.2.3
+
+- resumable phone-code pairing, custom browser names with pairing codes, albums in groups, legacy buttons/lists on Android, product create/update/delete timeouts, catalogs, retries (479, `maxMsgRetryCount`), messages delivered when own devices can't be encrypted for, channel react/reply/link preview, status reactions, About via MEX, disappearing timers, LID handling. `music-metadata` dropped.
+- not exposed: Restricted-chat placeholders (stub messages) are only visible on raw `client.socket.ev`.
+
 ## 4.23.1
 
 ### Patch Changes

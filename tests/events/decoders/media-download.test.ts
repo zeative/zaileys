@@ -94,3 +94,18 @@ describe('createDownloadFn', () => {
     expect((await createDownloadFn(doc, 'document')()).mime).toBe('application/pdf')
   })
 })
+
+describe('createDownloadFn — media proxy agent (Baileys 7.2.3)', () => {
+  it('passes the agent to baileys', async () => {
+    downloadMediaMessage.mockResolvedValueOnce(Buffer.from('x'))
+    const agent = { proxy: true } as never
+    await createDownloadFn(imageMsg(), 'image', undefined, { agent })()
+    expect(downloadMediaMessage).toHaveBeenCalledWith(expect.anything(), 'buffer', { agent })
+  })
+
+  it('sends no agent when none is configured', async () => {
+    downloadMediaMessage.mockResolvedValueOnce(Buffer.from('x'))
+    await createDownloadFn(imageMsg(), 'image')()
+    expect(downloadMediaMessage).toHaveBeenCalledWith(expect.anything(), 'buffer', {})
+  })
+})

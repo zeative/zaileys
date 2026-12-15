@@ -80,6 +80,8 @@ import {
 } from '../automation/index.js'
 import type { CitationConfig, MessageContext } from '../events/context.js'
 import { createDownloadFn } from '../events/decoders/_media-download.js'
+import { ZaileysDomainError } from '../domain/errors.js'
+import { loadVoip, type VoipCallManager } from './voip.js'
 import { normalizedUserJid } from '../events/decoders/_shared.js'
 import { ephemeralExpirationOf } from '../events/decoders/messages.js'
 import type { CallPayload, MediaDownloadResult, MediaKind } from '../events/types.js'
@@ -340,6 +342,7 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
   private readonly socketCaches = createSocketCaches()
   private pendingDisconnectReason: DisconnectReasonDomain | undefined
   private readonly usernameCache: Map<string, string> = new Map()
+  private voip: { socket: BaileysSocket; manager: VoipCallManager } | undefined
   private _sessions?: SessionScopes
   private _group?: GroupModule
   private _privacy?: PrivacyModule
@@ -508,6 +511,29 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
 
   get socket(): BaileysSocket | undefined {
     return this._socket
+  }
+
+  /**
+   * Voice and video calls through the optional `baileys-voip` package (Baileys 7.2.0+).
+   * Resolves the call manager for the current socket; a reconnect gets a fresh one.
+   * Throws `FEATURE_UNAVAILABLE` with the install command when the package is missing.
+   */
+  async calls(options?: Record<string, unknown>): Promise<VoipCallManager> {
+    this.assertWebProvider('calls()')
+    const socket = this._socket
+    if (!socket) throw new ZaileysDomainError('NOT_CONNECTED', 'client not connected')
+    if (this.voip?.socket === socket) return this.voip.manager
+    const { createCallManager } = await loadVoip()
+    this.releaseVoip()
+    const manager = createCallManager(socket, options)
+    this.voip = { socket, manager }
+    return manager
+  }
+
+  private releaseVoip(): void {
+    const current = this.voip
+    this.voip = undefined
+    current?.manager.destroy().catch((err) => this.logger.warn({ err }, 'voip call manager destroy failed'))
   }
 
   /** Web-only surfaces fail loud on the cloud provider instead of dying deeper with a vague error. */
@@ -838,6 +864,7 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
 
   /** Stops every timer, watcher and listener a connection started, so nothing fires on a dead socket. */
   private async releaseRuntime(): Promise<void> {
+    this.releaseVoip()
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = undefined
@@ -1613,6 +1640,7 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
         receiverId: typeof me.id === 'string' ? me.id : '',
         prefixes: this.commandPrefixes,
         logger: this.logger,
+        ...(this.baileysExtra.fetchAgent != null ? { mediaAgent: this.baileysExtra.fetchAgent } : {}),
         ...(this.citationConfig != null ? { citationConfig: this.citationConfig } : {}),
         groupMetadata: (groupId) => this.group.cachedMetadata(groupId).catch(() => null),
         receiverName: () => Promise.resolve(this.resolveMe().name ?? null),
@@ -1812,7 +1840,8 @@ export class Client extends TypedEventEmitter<ClientEventMap> {
         if (typeof mediaId !== 'string' || !this.cloudTransport) return null
         return this.cloudTransport.downloadMedia(mediaId)
       }
-      return createDownloadFn(stored, kind, this.logger)()
+      const agent = this.baileysExtra.fetchAgent
+      return createDownloadFn(stored, kind, this.logger, agent != null ? { agent } : undefined)()
     }
     return null
   }

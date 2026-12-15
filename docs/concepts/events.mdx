@@ -116,6 +116,7 @@ See [Buttons & lists](/messaging/interactive) for sending them.
 | `group-leave` | People leave or are removed from a group. | No |
 | `group-update` | The group's name, description, settings, or disappearing timer changes. | No |
 | `member-tag` | A member's label in a group changes. | No |
+| `group-number-change` | A member changes their phone number or username. One event per member. | No |
 
 ### Calls
 
@@ -123,6 +124,8 @@ See [Buttons & lists](/messaging/interactive) for sending them.
 | --- | --- | --- |
 | `call-incoming` | Someone calls the bot's number. | No |
 | `call-ended` | A call ends. | No |
+
+To answer or place calls, see [Voice & video calls](/chats/calls).
 
 ### Connection
 
@@ -158,6 +161,8 @@ These come from the command framework ([Commands](/bots/commands)). Commands nee
 | `history-sync` | WhatsApp finishes or pauses syncing chat history after login. | No |
 | `newsletter` | Something happens on a channel: a reaction, views, follower count, or settings. | No |
 | `limited` | WhatsApp limits the account, for example by capping new chats. | No |
+| `agent-update` | A WhatsApp Business agent is added, renamed, or removed. See [Business → Agents](/data/business#assign-chats-to-agents). | No |
+| `chat-assignment` | A WhatsApp Business chat is assigned to an agent, or unassigned (`agentId: null`). | No |
 
 ### Cloud API only
 

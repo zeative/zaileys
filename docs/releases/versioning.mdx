@@ -31,7 +31,7 @@ Fixes land on the newest v4 release only. There is no maintenance branch for old
 
 | Line | Status | What to do |
 | --- | --- | --- |
-| **v4** — current, `4.23.1` | Actively developed. Fixes and features land here. | Stay on it. |
+| **v4** — current, `4.24.0` | Actively developed. Fixes and features land here. | Stay on it. |
 | **v4**, older releases | No backports. A fix released in `4.20.1` is not published for `4.19.x`. | Upgrade to the newest v4 to pick up a fix. |
 | **v3** | Ended. v4 was a rewrite with no compatibility layer, so v3 gets no fixes. | [Migrate to v4](/releases/migration) — the page maps every renamed option and API. |
 
@@ -121,10 +121,10 @@ Database drivers are **optional** peer dependencies — you install only the one
 
 ### The Baileys dependency
 
-The Unofficial provider is built on [Baileys](https://github.com/WhiskeySockets/Baileys), which Zaileys depends on at `^7.1.1` (stable). That range accepts later `7.x` releases.
+The Unofficial provider is built on [Baileys](https://github.com/WhiskeySockets/Baileys), which Zaileys pins at exactly `7.2.3` (stable) since 4.24. Earlier releases used a `^7.x` range.
 
 <Warning>
-A plain `npm install` on a new machine can resolve to a newer `7.x` than the one Zaileys was tested against, and WhatsApp Web internals change between Baileys releases. Commit your lockfile so every machine and every deploy installs the same Baileys build.
+WhatsApp Web internals change between Baileys releases, so Zaileys pins the exact build it was tested against. If you override Baileys yourself (for example with `overrides` or `resolutions`), you are on an untested build. Commit your lockfile so every machine and every deploy installs the same one.
 </Warning>
 
 This only affects the Unofficial provider. The Official provider talks to Meta's Cloud API over HTTP and doesn't load Baileys at all — see [Providers](/providers).

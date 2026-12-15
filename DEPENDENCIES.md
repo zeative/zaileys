@@ -8,9 +8,10 @@ Zaileys v4 is a **single package** (no workspaces). Media processing that used t
 
 ## Runtime dependencies (`dependencies`)
 
-### baileys — `^7.1.1`
+### baileys — `7.2.3` (exact pin)
 Core WhatsApp Web (multi-device) protocol; every WA operation delegates here. `rc13` patched the
-message-spoofing vulnerability **CVE-2026-48063** and added TC tokens / album / LID support; `7.0.2` adds media, Noise and link-preview hardening.
+message-spoofing vulnerability **CVE-2026-48063** and added TC tokens / album / LID support; `7.0.2` adds media, Noise and link-preview hardening;
+`7.2.2`+ fixes the critical advisory **GHSA-gr39-hf76-ppfv**. Pinned exactly since 4.24 so every install gets the tested build.
 Consumers: `src/connection`, `src/auth`, `src/store`, `src/events`, `src/builder`.
 
 ### @ffmpeg-installer/ffmpeg — `^1.1.0`
@@ -60,6 +61,16 @@ only the backend they use; a missing peer throws `STORE_NOT_AVAILABLE` instead o
 | `redis` | `^4.7.0` | `RedisAuthStore` / `RedisMessageStore` | `pnpm add redis` |
 | `pg` | `^8.11.0` | `PostgresAuthStore` / `PostgresMessageStore` | `pnpm add pg` |
 | `convex` | `^1.0.0` | `ConvexAuthStore` / `ConvexMessageStore` (requires deploying `examples/convex/`) | `pnpm add convex` |
+
+## Optional peer dependencies (calls)
+
+Voice and video calls (`client.calls()`, since 4.24) load these lazily; a missing package throws
+`FEATURE_UNAVAILABLE` with the install command. Not bundled.
+
+| Peer | Version | Backs | Install |
+| ---- | ------- | ----- | ------- |
+| `baileys-voip` | `>=0.1.0` | `client.calls()` call manager | `pnpm add baileys-voip node-datachannel` |
+| `node-datachannel` | `>=0.33.6` | WebRTC transport used by `baileys-voip` | (same) |
 
 ## Optional accelerator (not declared)
 

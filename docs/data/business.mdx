@@ -23,6 +23,11 @@ import { Term } from "/snippets/glossary.jsx"
 | Add a product | [`createProduct({ ... })`](#add-a-product) | The new product, with its `id` |
 | Edit a product | [`updateProduct(id, { ... })`](#edit-a-product) | The updated product |
 | Remove products | [`deleteProduct(...ids)`](#remove-products) | `{ deleted }`, the number removed |
+| List agents | [`agents()`](#assign-chats-to-agents) | Devices that can take chats |
+| Assign a chat | [`assignChat(jid, agent)`](#assign-chats-to-agents) | Nothing; the chat now belongs to that agent |
+| Find a chat's agent | [`chatAssignment(jid)`](#assign-chats-to-agents) | The agent, or `undefined` |
+| List an agent's chats | [`assignedChats(agent)`](#assign-chats-to-agents) | Chat JIDs |
+| Unassign a chat | [`unassignChat(jid)`](#assign-chats-to-agents) | Nothing |
 
 ## Before you start
 
@@ -207,6 +212,38 @@ console.log(`${deleted} products removed`)
 ```
 
 Pass one or more product IDs. The result tells you how many were removed.
+
+## Assign chats to agents
+
+A WhatsApp Business account can hand chats to agents, the linked devices that answer customers. Added in Zaileys 4.24 (Baileys 7.2.2).
+
+```ts
+const agents = await client.business.agents()
+// [{ id: 'a1b2', name: 'Rina', deviceId: 3, deleted: false, removed: false, isMe: false }]
+
+const rina = agents.find((agent) => agent.name === 'Rina')
+if (rina) {
+  await client.business.assignChat('6281234567890@s.whatsapp.net', rina) // or rina.id
+  const chats = await client.business.assignedChats(rina)                // ['6281234567890@s.whatsapp.net']
+}
+
+const owner = await client.business.chatAssignment('6281234567890@s.whatsapp.net') // agent or undefined
+await client.business.unassignChat('6281234567890@s.whatsapp.net')
+```
+
+Follow changes made from the phone or other devices with two events:
+
+```ts
+client.on('agent-update', (agent) => {
+  console.log(agent.name, agent.removed ? 'removed' : 'updated')
+})
+
+client.on('chat-assignment', ({ jid, agentId }) => {
+  console.log(jid, agentId ? `assigned to ${agentId}` : 'unassigned')
+})
+```
+
+Assignment needs the bot's number on the WhatsApp Business app with agents set up. On a personal account `agents()` returns an empty list.
 
 ## On the Cloud API
 

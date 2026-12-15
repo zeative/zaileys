@@ -1,0 +1,106 @@
+---
+title: "Voice & video calls"
+description: "Answer, place, and join WhatsApp voice and video calls from a bot with the optional baileys-voip package."
+icon: "phone"
+keywords: ["whatsapp call", "voice call", "video call", "answer call", "place call", "group call", "call link", "baileys-voip", "voip"]
+---
+
+import { ProviderSupport } from "/snippets/provider-support.jsx"
+
+`client.calls()` gives you a call manager that answers, places, and joins real WhatsApp voice and video calls. It runs on [baileys-voip](https://www.npmjs.com/package/baileys-voip), an optional package added in Zaileys 4.24 (Baileys 7.2.0+).
+
+<ProviderSupport web={true} cloud={false} note="The Cloud API has no calls." />
+
+## Install the optional packages
+
+Calls are opt-in, so the core install stays small. Add the two packages next to `zaileys`:
+
+```sh
+pnpm add baileys-voip node-datachannel
+```
+
+`node-datachannel` opens the link to WhatsApp's media relay. FFmpeg on `PATH` is needed to play anything other than raw PCM, and FFmpeg with libx264 for video.
+
+Without them, `client.calls()` throws `ZaileysDomainError` with code `FEATURE_UNAVAILABLE` and the install command. Nothing else in Zaileys changes.
+
+## Answer calls
+
+Call `client.calls()` after the client connects. It returns the same manager until the connection is replaced, then a fresh one for the new socket.
+
+{/* snippet-check: skip — baileys-voip is an optional package the docs don't install */}
+```ts
+import { createAudioPlayer, createAudioResource, entersState, CallStatus } from 'baileys-voip'
+
+client.on('connect', async () => {
+  const calls = await client.calls()
+  const player = createAudioPlayer()
+
+  calls.on('incoming', async (offer) => {
+    // The manager does not await this listener, so catch here.
+    try {
+      const call = await offer.accept()
+      await entersState(call, CallStatus.Active, 30_000)
+      call.subscribe(player)
+      player.play(createAudioResource('./welcome.mp3'))
+    } catch (error) {
+      console.error('call setup failed', error)
+    }
+  })
+})
+```
+
+`offer.reject()` declines on every device. `offer.isVideo` and `offer.isGroup` tell you what is ringing.
+
+<Warning>
+  Don't combine `client.calls()` with [`autoRejectCall`](/concepts/configuration#reject-incoming-calls). The auto-reject fires first and the call never reaches your `incoming` handler.
+</Warning>
+
+## Place a call
+
+```ts
+const calls = await client.calls()
+const call = await calls.place('6281234567890@s.whatsapp.net')           // voice
+const video = await calls.place('6281234567890@s.whatsapp.net', { video: true })
+```
+
+`call.hangup()` ends it. `call.state.endReason` says who ended it and why.
+
+## Group calls and call links
+
+```ts
+const calls = await client.calls()
+
+await calls.placeGroupCall(['a@s.whatsapp.net', 'b@s.whatsapp.net'])
+const link = await calls.createCallLink('audio')
+await calls.joinCallLink('https://call.whatsapp.com/voice/abc123')
+```
+
+## Full typed API
+
+`client.calls()` is typed with the methods Zaileys relies on (`on`, `place`, `placeGroupCall`, `createCallLink`, `joinCallLink`, `destroy`). For players, receivers, video and stats, cast to the package's own type:
+
+{/* snippet-check: skip — baileys-voip is an optional package the docs don't install */}
+```ts
+import type { CallManager } from 'baileys-voip'
+
+const calls = (await client.calls()) as unknown as CallManager
+```
+
+See the [baileys-voip README](https://www.npmjs.com/package/baileys-voip) for audio and video players, receivers, and screen sharing.
+
+## Lifecycle
+
+- The manager is destroyed when the client disconnects or reconnects. Call `client.calls()` again in your `connect` handler.
+- `client.calls()` before the client is connected throws `NOT_CONNECTED`.
+- With `provider: 'cloud'` it throws `UNSUPPORTED_ON_CLOUD`.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Events" icon="bolt" href="/concepts/events">
+    `call-incoming`, `call-ended` and the rest of the event list.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/concepts/configuration#reject-incoming-calls">
+    Reject calls automatically when you don't take them.
+  </Card>
+</CardGroup>

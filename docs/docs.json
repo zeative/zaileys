@@ -108,7 +108,8 @@
               "chats/presence",
               "chats/chats",
               "chats/contacts",
-              "chats/privacy"
+              "chats/privacy",
+              "chats/calls"
             ]
           },
           {
